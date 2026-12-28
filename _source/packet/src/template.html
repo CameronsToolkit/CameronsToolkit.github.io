@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-58H94WWH');</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Build one PDF of the bills, statements of intent, committee statements and fiscal notes for a Nebraska legislative committee hearing, or for a single bill.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cstyle%3Eg%7Bfill%3A%23303030%7D%40media%20%28prefers-color-scheme%3Adark%29%7Bg%7Bfill%3A%23f2f2f2%7D%7D%3C/style%3E%3Cg%20transform%3D%27rotate%2814%2032%2032%29%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M32%2029c-9%200-17%207-17%2015%200%205.5%203.5%208%207.5%208%203.5%200%205.500-2.500%209.500-2.500s6%202.500%209.500%202.500c4%200%207.500-2.500%207.500-8%200-8-8-15-17-15z%27/%3E%3C/g%3E%3C/svg%3E">
+<title>Bill Packet - committee hearing documents in one PDF</title>
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--line:#d5d9e0;--fg:#1a2230;--muted:#5b6676;--accent:#1f4e8c;--accent-fg:#fff;--ok:#0f5a26;--ok-bg:#d3efd9;--warn:#7a4f00;--warn-bg:#fbeccb;--err:#a11}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main{max-width:820px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0 0 4px;font-size:1.6rem}
+h2{margin:0 0 10px;font-size:1.1rem}
+section,details,.bill{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:14px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label.field{display:flex;flex-direction:column;gap:2px;flex:1 1 200px;font-size:.9rem;color:var(--muted)}
+input[type=date],input[type=text]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+input[type=checkbox]{width:1.05rem;height:1.05rem;vertical-align:-2px}
+button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+ul{list-style:none;margin:0;padding:0}
+#hearings li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0 0;margin-top:10px}
+#hearings .muted{display:block}
+.muted{color:var(--muted);font-size:.9rem}
+.doc-more{margin-top:6px}
+.older{padding-left:18px}
+button.link{background:none;color:var(--accent);padding:0;text-decoration:underline}
+.bill p{margin:6px 0}
+.bill-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.doc{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px}
+.doc label{min-width:13.5rem}
+.tag{font-size:.8rem;padding:0 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
+.tag.ready{background:var(--ok-bg);color:var(--ok)}
+a{color:var(--accent)}
+.status{margin-top:14px;font-weight:600}
+.error{color:var(--err)}
+#partial ul{list-style:disc;padding-left:20px;margin:4px 0 8px}
+summary{cursor:pointer}
+footer{margin-top:24px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-58H94WWH" height="0" width="0" style="display:none;visibility:hidden"></iframe><p>This tool needs JavaScript.</p></noscript>
+<main>
+  <h1>Bill Packet</h1>
+  <p class="muted">A hearing's bills and documents in one PDF.</p>
+  <p><button type="button" id="clear">Clear All</button></p>
+
+  <details id="setup">
+    <summary>Setup</summary>
+    <label class="field">Relay address
+      <input type="text" id="relay" placeholder="https://packet-relay.your-name.workers.dev" autocomplete="off" spellcheck="false">
+    </label>
+  </details>
+
+  <section>
+    <h2>Committee Hearing</h2>
+    <form id="hearing-form">
+      <label class="field">Hearing Date <input type="date" id="day"></label>
+      <button type="submit" class="act">Show Hearings</button>
+    </form>
+    <ul id="hearings"></ul>
+  </section>
+
+  <section>
+    <h2>Single Bill</h2>
+    <form id="bill-form">
+      <label class="field">Bill Number or Bill Page Address <input type="text" id="bill" placeholder="LB966" autocomplete="off"></label>
+      <button type="submit" class="act">Check Documents</button>
+    </form>
+  </section>
+
+  <p class="status" id="status" role="status" hidden></p>
+  <button type="button" id="stop" hidden>Stop</button>
+
+  <div id="results" hidden>
+    <h2 id="title" style="margin-top:20px"></h2>
+    <div id="list"></div>
+    <section>
+      <div id="partial" hidden>
+        <strong>Left Out of This Packet:</strong>
+        <ul id="omissions"></ul>
+        <label><input type="checkbox" id="ack"> I understand the packet will not include these.</label>
+      </div>
+      <p><label><input type="checkbox" id="duplex" autocomplete="off"> Print Friendly (Two-Sided)</label><br>
+        <span class="muted">Adds blank pages so each document starts on a new sheet.</span></p>
+      <p><button type="button" id="download" disabled>Download PDF</button> <span class="muted" id="why"></span></p>
+    </section>
+  </div>
+
+  <footer>Documents are retrieved through a relay hosted on Cloudflare; the packet is put together in your browser. Bill Packet is part of <a href="../">Cameron's Toolkit</a>.<br>PDF handling by pdf-lib (MIT License, Copyright (c) 2019 Andrew Dillon).</footer>
+</main>
+<script>/*PDFLIB*/</script>
+<script>/*APP*/</script>
+<style>/*THEMECSS*/</style>
+<script>/*THEMEJS*/</script>
+</body>
+</html>

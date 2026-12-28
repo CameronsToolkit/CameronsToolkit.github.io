@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-58H94WWH');</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free browser tools for comparing, redlining and compiling legislative bills and counting votes. No accounts, and your files are not uploaded.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cstyle%3Eg%7Bfill%3A%23303030%7D%40media%20%28prefers-color-scheme%3Adark%29%7Bg%7Bfill%3A%23f2f2f2%7D%7D%3C/style%3E%3Cg%20transform%3D%27rotate%2814%2032%2032%29%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%2714.5%27%20r%3D%277%27/%3E%3Ccircle%20cx%3D%2752%27%20cy%3D%2729%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M32%2029c-9%200-17%207-17%2015%200%205.5%203.5%208%207.5%208%203.5%200%205.500-2.500%209.500-2.500s6%202.500%209.500%202.500c4%200%207.500-2.500%207.500-8%200-8-8-15-17-15z%27/%3E%3C/g%3E%3C/svg%3E">
+<title>Cameron's Toolkit - Bill Tools</title>
+<style>
+/* Look based on the Tactile theme for GitHub Pages (pages-themes/tactile, CC0), with a dark variant. */
+:root{color-scheme:light;--base:#e7e7e7;--blend:normal;--text:#5f5f5f;--shade:rgba(255,255,255,.8);--head:#303030;--sub:#8a8a8a;--link:#d5000d;--link-h:#b5000b;--foot:#666;--foot-link:#444;--pill-a:#fdfdfd;--pill-b:#f2f2f2;--pill-top:#cbcbcb;--pill-line:#b7b7b7;--pill-bot:#b3b3b3;--pill-hover:#999;--pill-text:#303030;--pill-shadow:#e8e8e8;--glow:url(assets/images/highlight-bg.jpg) 50% 0 no-repeat;--rule:url(assets/images/hr.png) 50% 0 no-repeat;--frule:url(assets/images/hr.png) 0 0 no-repeat}
+:root[data-theme="dark"]{color-scheme:dark;--base:#24272c;--blend:multiply;--text:#b5bac2;--shade:rgba(0,0,0,.6);--head:#f2f2f2;--sub:#8f95a0;--link:#ff6b73;--link-h:#ff8c92;--foot:#8f959f;--foot-link:#b5bac2;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-top:#555a63;--pill-line:#4a4f57;--pill-bot:#41454c;--pill-hover:#7a808a;--pill-text:#eceff3;--pill-shadow:rgba(0,0,0,.45);--glow:radial-gradient(ellipse 520px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0)) no-repeat;--rule:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0)) 50% 0/669px 1px no-repeat;--frule:linear-gradient(to right,rgba(255,255,255,.2),rgba(255,255,255,0)) 0 0/669px 1px no-repeat}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--base:#24272c;--blend:multiply;--text:#b5bac2;--shade:rgba(0,0,0,.6);--head:#f2f2f2;--sub:#8f95a0;--link:#ff6b73;--link-h:#ff8c92;--foot:#8f959f;--foot-link:#b5bac2;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-top:#555a63;--pill-line:#4a4f57;--pill-bot:#41454c;--pill-hover:#7a808a;--pill-text:#eceff3;--pill-shadow:rgba(0,0,0,.45);--glow:radial-gradient(ellipse 520px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0)) no-repeat;--rule:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.2),rgba(255,255,255,0)) 50% 0/669px 1px no-repeat;--frule:linear-gradient(to right,rgba(255,255,255,.2),rgba(255,255,255,0)) 0 0/669px 1px no-repeat}}
+html,body,h1,h2,h3,p,ul,footer,header,section{margin:0;padding:0}
+body{font:1em/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif;color:var(--text);text-shadow:0 1px 0 var(--shade);background:var(--base) url(assets/images/body-bg.png) 0 0 repeat;background-blend-mode:var(--blend)}
+a{color:var(--link);text-decoration:none}
+a:hover{color:var(--link-h)}
+#container{min-height:595px;background:var(--glow)}
+.inner{width:620px;margin:0 auto}
+.bar{padding-top:14px;text-align:right}
+header{padding-top:21px;padding-bottom:25px}
+header h1{display:flex;align-items:center;gap:.22em;font-size:48px;font-weight:900;line-height:1.2;color:var(--head);letter-spacing:-1px}
+.paw{flex:none;width:1.05em;height:1.05em;color:var(--head);transform:rotate(14deg)}
+header h2{font-size:24px;font-weight:normal;line-height:1.3;color:var(--sub);letter-spacing:-1px}
+hr{height:1px;padding-bottom:1em;margin:1em 0 0;line-height:1px;background:var(--rule);border:none}
+#main_content{padding-top:24px}
+h3{margin-bottom:8px;font-size:18px;font-weight:bold;color:var(--link)}
+p{margin-bottom:20px;font-weight:300}
+.badge{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid var(--pill-line);border-radius:999px;color:var(--sub);font-size:12px;font-weight:bold;vertical-align:2px}
+.pill{display:inline-block;padding:6px 18px;font:bold 15px/25px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:var(--pill-text);text-shadow:0 1px 0 var(--shade);background:linear-gradient(to top,var(--pill-a) 0%,var(--pill-b) 100%);border:1px solid var(--pill-line);border-top-color:var(--pill-top);border-bottom-color:var(--pill-bot);border-radius:30px;box-shadow:0 1px 5px var(--pill-shadow);cursor:pointer}
+.pill:hover{color:var(--pill-text);border-color:var(--pill-hover)}
+.pill:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.pill.small{padding:2px 14px;font-size:13px;line-height:22px}
+#actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:36px;text-shadow:none}
+#actions .pill{text-shadow:0 1px 0 var(--shade)}
+.photo-link{display:block;width:45%;max-width:100%;margin:32px auto 0;border-radius:10px}
+.photo{display:block;width:100%;height:auto;border-radius:10px}
+footer{padding-top:20px;padding-bottom:30px;margin-top:40px;font-size:13px;color:var(--foot);background:var(--frule)}
+footer p{margin:0;font-weight:normal}
+footer a{color:var(--foot-link);text-decoration:underline}
+footer a:hover{color:var(--head)}
+.saved-buttons{display:flex;flex-wrap:wrap;gap:12px}
+#restore-all{position:absolute;width:1px;height:1px;opacity:0}
+#restore-all:focus-visible+*,.saved-buttons:focus-within label{outline-offset:2px}
+#saved{margin-top:28px}#saved-msg{margin:10px 0 0}
+dialog{box-sizing:border-box;max-width:420px;width:calc(100% - 32px);padding:20px;background:var(--base);color:var(--text);border:1px solid var(--pill-line);border-radius:10px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{color:var(--head);margin:0 0 8px;font-size:20px}
+dialog div{display:flex;justify-content:flex-end;gap:12px}
+dialog .danger{background:#a11;border-color:#8c0e0e;color:#fff;text-shadow:none}
+@media only screen and (max-width:767px){.inner{width:94%}header{padding-bottom:10px}}
+@media only screen and (max-width:479px){header h1{font-size:36px}header h2{font-size:19px}}
+@media print{body{background:#fff;color:#000;text-shadow:none}#container{background:none}.bar,#actions{display:none}}
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-58H94WWH"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div id="container">
+<div class="inner">
+<div class="bar"><button id="theme" class="pill small" type="button" aria-label="Switch color theme">Night Mode</button></div>
+<header>
+<h1>Cameron's Toolkit<svg class="paw" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="29" r="6.5"/><circle cx="24" cy="14.5" r="7"/><circle cx="40" cy="14.5" r="7"/><circle cx="52" cy="29" r="6.5"/><path d="M32 29c-9 0-17 7-17 15 0 5.5 3.5 8 7.5 8 3.5 0 5.500-2.500 9.500-2.500s6 2.500 9.500 2.500c4 0 7.500-2.500 7.500-8 0-8-8-15-17-15z"/></g></svg></h1>
+<h2>Free Browser Tools for Legislative Bills</h2>
+</header>
+<hr>
+<section id="main_content">
+<p>Free tools for legislative bills. <strong>No uploads. No database.</strong> Your files and notes never leave your computer.</p>
+<h3><a href="../compare/">Bill Compare</a></h3>
+<p>Compare two drafts of a bill, or see what an amendment changes, side by side.</p>
+<h3><a href="../redline/">NERedliner</a></h3>
+<p>Mark up a bill or amendment and save a redlined PDF with a list of changes.</p>
+<h3><a href="../packet/">Bill Packet</a></h3>
+<p>A committee hearing's bills and documents in one PDF, ready to print.</p>
+<h3><a href="../whip/">Whip Sheet</a></h3>
+<p>Count where all 49 senators stand against the votes you need.</p>
+</section>
+<section id="saved" aria-labelledby="saved-title">
+<h3 id="saved-title">Your Saved Data</h3>
+<p>One file holds everything the tools have saved in this browser.</p>
+<div class="saved-buttons"><button id="download-all" class="pill" type="button">Download All</button>
+<label class="pill" for="restore-all">Restore</label><input id="restore-all" type="file" accept=".json,application/json"></div>
+<p id="saved-msg" role="status"></p>
+</section>
+<section id="actions">
+<a class="pill" href="mailto:developer@cameronstoolkit.com?subject=Cameron%27s%20Toolkit">Contact</a>
+<a class="pill" href="https://ko-fi.com/K7R42CSOQA" target="_blank" rel="noopener noreferrer">Appropriate Some Funds</a>
+</section>
+<a class="photo-link" href="cat-dash/" aria-label="Play Cat Dash"><img class="photo" src="cameron.JPG" alt="Cameron"></a>
+<footer>
+<p>Source code for the tools is public at <a href="https://github.com/CameronsToolkit">github.com</a>. None of the tools asks for personal information, accounts or downloads of software.</p>
+</footer>
+</div>
+</div>
+<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById("theme"),mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function current(){
+    var t=root.getAttribute("data-theme");
+    if(t==="dark"||t==="light") return t;
+    return mq.matches?"dark":"light";
+  }
+  function sync(t){
+    btn.textContent=t==="dark"?"Day Mode":"Night Mode";
+    btn.setAttribute("aria-pressed",t==="dark"?"true":"false");
+  }
+  try{
+    var saved=localStorage.getItem("toolkit-theme");
+    if(saved==="dark"||saved==="light") root.setAttribute("data-theme",saved);
+  }catch(e){}
+  sync(current());
+  btn.addEventListener("click",function(){
+    var next=current()==="dark"?"light":"dark";
+    root.setAttribute("data-theme",next);
+    try{localStorage.setItem("toolkit-theme",next);}catch(e){}
+    sync(next);
+  });
+})();
+</script>
+<script>
+(function(){
+  // Every key the tools keep. A new tool's keys must be added here.
+  var KEYS=["whipsheet.v1","whipsheet.roster.v1","whipsheet.thresholds.v1","whipsheet.theme","whipsheet.names","whipsheet.sort","whipsheet.by","whipsheet.work",
+    "bill-watch-v1","bill-watch-sort","bill-watch-theme","ne_author","packet-relay","toolkit-theme","dashHi","dashHiGamedayPts","dashHiCattle"];
+  var msg=document.getElementById("saved-msg"),input=document.getElementById("restore-all");
+  function say(t){msg.textContent=t;}
+  function ask(what,action){
+    return new Promise(function(done){
+      var box=document.createElement("dialog");
+      box.innerHTML='<form method="dialog"><h2>Are You Sure?</h2><p></p><div><button class="pill" value="" autofocus>Cancel</button><button class="pill danger" value="yes"></button></div></form>';
+      box.querySelector("p").textContent=what;
+      box.querySelector(".danger").textContent=action;
+      box.addEventListener("close",function(){box.remove();done(box.returnValue==="yes");});
+      document.body.appendChild(box);box.showModal();
+    });
+  }
+  document.getElementById("download-all").addEventListener("click",function(){
+    var saved={},i,v;
+    try{for(i=0;i<KEYS.length;i++){v=localStorage.getItem(KEYS[i]);if(v!==null)saved[KEYS[i]]=v;}}
+    catch(e){say("This browser is blocking storage.");return;}
+    var url=URL.createObjectURL(new Blob([JSON.stringify({app:"camerons-toolkit",version:1,exported:new Date().toISOString(),saved:saved},null,1)],{type:"application/json"}));
+    var a=document.createElement("a");a.href=url;a.download="camerons-toolkit-backup-"+new Date().toLocaleDateString("en-CA")+".json";
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(url);},500);
+    say("Backup downloaded.");
+  });
+  input.addEventListener("change",function(){
+    var file=input.files&&input.files[0];input.value="";
+    if(!file)return;
+    file.text().then(function(text){
+      var data;try{data=JSON.parse(text);}catch(e){}
+      if(!data||data.app!=="camerons-toolkit"||!data.saved){say("That file is not a full backup. Restore a single tool's backup inside that tool.");return;}
+      var found=KEYS.filter(function(k){return typeof data.saved[k]==="string";});
+      if(!found.length){say("That backup holds no saved data.");return;}
+      ask("This replaces the data saved in this browser with the backup.","Yes, Restore").then(function(yes){
+        if(!yes)return;
+        var before={};
+        try{
+          KEYS.forEach(function(k){before[k]=localStorage.getItem(k);});
+          KEYS.forEach(function(k){localStorage.removeItem(k);});
+          found.forEach(function(k){localStorage.setItem(k,data.saved[k]);});
+          location.reload();
+        }catch(e){
+          try{KEYS.forEach(function(k){if(before[k]!=null)localStorage.setItem(k,before[k]);});}catch(x){}
+          say("Could not restore. Your saved data was not replaced.");
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

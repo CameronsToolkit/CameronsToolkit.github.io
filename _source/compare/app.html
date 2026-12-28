@@ -1,0 +1,1337 @@
+<title>Bill Compare - compare bill drafts and amendments</title>
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--line:#d5d9e0;--fg:#1a2230;--muted:#5b6676;--accent:#1f4e8c;--accent-fg:#fff;
+  --del-bg:#fbd9d9;--del-fg:#7a1212;--ins-bg:#d3efd9;--ins-fg:#0f5a26;--mov:#7a4f00;--mov-bg:#fbeccb;--hatch:#eceef2;--warn-bg:#fff4d6;--warn-line:#e2b93b;--err:#a11;--flash:#ffe38a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15181d;--panel:#1e232b;--line:#343b46;--fg:#e6e9ef;--muted:#99a3b3;--accent:#6ea2e8;--accent-fg:#0d1624;
+  --del-bg:#5a2424;--del-fg:#ffd2d2;--ins-bg:#1f4a2e;--ins-fg:#c9f2d4;--mov:#f0cd7a;--mov-bg:#4a3b14;--hatch:#262c35;--warn-bg:#3a3213;--warn-line:#8a7424;--err:#ff8c8c;--flash:#7a6618}}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.app{max-width:1500px;margin:0 auto;padding:0 16px 24px}
+.top{padding:18px 0 10px}.top h1{margin:0;font-size:22px}.sub{color:var(--muted);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.help{margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+.help summary{cursor:pointer;font-weight:600;font-size:14px}
+.helpbody{columns:2 380px;column-gap:28px;margin-top:6px}
+.helpbody p{margin:0 0 .6em;font-size:14px;break-inside:avoid}
+.helpbody mark,.helpbody .pil{margin:0 1px}
+.loaders{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+.slot{background:var(--panel);border:2px dashed var(--line);border-radius:10px;padding:12px 14px;min-height:112px;display:flex;flex-direction:column;gap:6px}
+.slot.over{border-color:var(--accent);background:var(--hatch);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.slot.filled{border-style:solid}
+.slot h2{margin:0;font-size:15px}.slot h2 em{font-style:normal;color:var(--muted);font-weight:400}
+.slot .drop{color:var(--muted);font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slot.filled .drop{display:none}
+.pick{background:var(--accent);color:var(--accent-fg);border:0;border-radius:6px;padding:6px 12px}
+.doc+.doc{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.dname{font-weight:600}.dmeta{color:var(--muted);font-size:13px;word-break:break-all}
+.info.err{color:var(--err)}
+.link{background:none;border:0;color:var(--accent);padding:0;text-decoration:underline;font-size:13px;margin-top:2px;align-self:flex-start}
+#swap{align-self:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#swap:disabled{opacity:.45;cursor:default}
+#warn{margin:10px 0 0;background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:6px 12px}
+#warn p{margin:4px 0;font-size:14px}
+#note{margin:10px 0 0;background:var(--hatch);background:color-mix(in srgb,var(--accent) 10%,var(--panel));border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+#note p{margin:4px 0;font-size:14px}
+#hint{margin:18px 2px;color:var(--muted)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);margin-top:12px;padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:1px solid var(--line)}
+#stats{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;flex:1 1 320px}
+.total{font-weight:700}
+.stat{font-size:13px;padding:1px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.stat.rep{background:var(--mov-bg)}.stat.ins{background:var(--ins-bg)}.stat.del{background:var(--del-bg)}.stat.mov,.stat.ren{background:var(--hatch)}
+.ctl{display:flex;gap:8px;align-items:center;font-size:13px}
+.ctl button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.legend{font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:12px;align-items:start}
+.work[hidden]{display:none}
+.row{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.cell{padding:8px 12px;min-width:0}.cell.old{border-right:1px solid var(--line)}
+.chead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-bottom:4px;font-size:12px}
+.ctitle{font-weight:700;font-size:13px}.cloc{color:var(--muted)}
+.badge{border-radius:9px;padding:0 7px;font-size:11px;font-weight:600}
+.badge.ren,.badge.mov,.badge.rep{background:var(--mov-bg);color:var(--mov)}.badge.add{background:var(--ins-bg);color:var(--ins-fg)}.badge.del{background:var(--del-bg);color:var(--del-fg)}
+.body p{margin:0 0 .55em;font:13px/1.65 ui-monospace,"Liberation Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.body p:last-child{margin-bottom:0}
+.body .b{font-weight:700}.body .u{text-decoration:underline}.body .src{text-decoration:line-through;color:var(--muted)}
+mark{color:inherit;border-radius:3px;padding:1px 0}
+mark.del{background:var(--del-bg);color:var(--del-fg)}mark.ins{background:var(--ins-bg);color:var(--ins-fg)}
+mark.hot,.pil.hot,.gap.hot{outline:2px solid var(--accent)}
+.pil{display:inline-block;font:700 12px/1 sans-serif;border-radius:3px;padding:2px 4px;margin-right:6px;vertical-align:1px}
+.pil.ins{background:var(--ins-bg);color:var(--ins-fg)}.pil.del{background:var(--del-bg);color:var(--del-fg)}
+.gap{display:inline-block;width:3px;height:1.1em;vertical-align:-2px;margin:0 1px;border-radius:2px}
+.gap.ins{background:#2e9b52}.gap.del{background:#d33}
+.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%,40%{box-shadow:0 0 0 4px var(--flash);background-color:var(--flash)}100%{box-shadow:0 0 0 4px transparent}}
+.more{display:inline-block;margin:2px 0;background:var(--hatch);border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:0 10px;font-size:12px}
+.more:hover{color:var(--fg);border-color:var(--accent)}
+.cell.empty{background:repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;min-height:50px}
+.row.added .cell.new,.row.removed .cell.old{box-shadow:inset 4px 0 0 var(--ins-fg)}
+.row.removed .cell.old{box-shadow:inset 4px 0 0 var(--del-fg)}
+.stubline{font-size:13px;color:var(--mov);background:var(--mov-bg);border-radius:6px;padding:4px 10px}
+.unch{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 12px;color:var(--muted)}
+.unch .ctitle{color:var(--fg)}.caret{width:10px}
+.row.same .grid{display:none;margin-top:4px}
+.row.same.open .grid,#rows.all-open .row.same .grid{display:grid}
+.row.same.open .caret::before,#rows.all-open .caret::before{content:"\25be"}
+.row.same .caret{font-size:0}.row.same .caret::before{content:"\25b8";font-size:14px}
+aside{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+aside h2{margin:0;padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.chg{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:7px 12px;font-size:13px}
+.chg:hover{background:var(--hatch)}.chg.cur{background:var(--mov-bg)}
+.chg .ck{display:block;font-weight:700}.chg .cd{display:block;color:var(--muted);overflow-wrap:anywhere}.chg .cw{display:block;font-size:11px;color:var(--muted)}
+.chg.add .ck,.chg.insert .ck{color:var(--ins-fg)}.chg.del .ck,.chg.delete .ck{color:var(--del-fg)}.chg.replace .ck{color:var(--mov)}
+.none{padding:10px 12px;margin:0;color:var(--muted)}
+footer{margin-top:20px;color:var(--muted);font-size:13px;text-align:center}
+@media (max-width:900px){.work{grid-template-columns:1fr}aside{position:static;max-height:300px;order:-1}.loaders{grid-template-columns:1fr}#swap{justify-self:start}}
+@media (max-width:700px){.grid{grid-template-columns:1fr}.cell.old{border-right:0;border-bottom:1px solid var(--line)}.bar{position:static}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Bill Compare</h1>
+    <span class="sub">See what an amendment or new draft changes.</span>
+  </header>
+  <details class="help" id="help">
+    <summary>How to read this page</summary>
+    <div class="helpbody">
+      <p><b>What to load.</b> Put the bill, or the amendment being changed, in <b>Original</b>. Put the amendment or amendments in <b>Revised</b>; you can add several at once, in any order. The page applies them to the Original and shows what changes. To compare two drafts of the same bill, load one in each box.</p>
+      <p><b>Colors.</b> <mark class="del">Red</mark> is text in the Original that is not in the Revised side. <mark class="ins">Green</mark> is text that is new. A <span class="pil ins">&para;</span> marks a place where a paragraph was split or joined. <s>Struck</s> text is struck in the draft itself, and the page treats it as deleted. Underlining is as printed in the draft and does not mean a change.</p>
+      <p><b>Sections.</b> Sections are matched by what they say, not by number, so adding a section does not make every later one look changed. A section whose number changed is tagged <i>renumbered</i>; one that kept its words but moved is tagged <i>moved</i>. Sections with no changes are folded away; tick &ldquo;Show unchanged sections&rdquo; to see them.</p>
+      <p><b>Long sections.</b> Each change is shown with the sentence before and after it. Click &ldquo;more words&rdquo; or tick &ldquo;Show whole changed sections&rdquo; for the rest.</p>
+      <p><b>The Changes list</b> on the right lists every change; click one to jump to it. <b>Prev</b> and <b>Next</b> (or the <b>k</b> and <b>j</b> keys) step through them.</p>
+      <p><b>Standard language</b> (the cover page, the summary and the &ldquo;Be it enacted&rdquo; clause) is ignored unless you untick the box.</p>
+      <p><b>Not applied.</b> If an amendment has an instruction the page cannot find or does not understand, it is listed in a yellow box and left out. Check those against the amendment itself. Page and line numbers on the Revised side are rebuilt as if the amendments were adopted.</p>
+    </div>
+  </details>
+  <div class="loaders">
+    <div class="slot" id="slot_old"><h2>Original <em>(old)</em></h2>
+      <div class="drop"><button class="pick">Choose PDF</button><span>or drop it here</span></div><div class="info"></div>
+      <input type="file" accept="application/pdf,.pdf" hidden></div>
+    <button id="swap" title="Swap old and new">&#8644; Swap</button>
+    <div class="slot" id="slot_new"><h2>Revised <em>(new)</em></h2>
+      <div class="drop"><button class="pick">Choose PDF</button><span>or drop it here. For amendments, add one or several; they are applied in order.</span></div><div class="info"></div>
+      <input type="file" accept="application/pdf,.pdf" multiple hidden></div>
+  </div>
+  <div id="warn" hidden></div>
+  <div id="note" hidden></div>
+  <p id="hint"></p>
+  <div class="bar" id="bar" hidden>
+    <div id="stats"></div>
+    <div class="legend"><mark class="del">deleted</mark><mark class="ins">inserted</mark><span><span class="pil ins">&para;</span>paragraph break</span><span><s>struck</s> in the draft itself</span></div>
+    <div class="ctl"><button id="prev" title="Previous change (k)">&#9650; Prev</button><button id="next" title="Next change (j)">Next &#9660;</button>
+      <label title="The cover page, the bill summary and the &ldquo;Be it enacted&rdquo; clause"><input type="checkbox" id="stdSkip" checked> Ignore standard language</label>
+      <label title="Otherwise a long changed section shows each change with the sentence before and after it"><input type="checkbox" id="fullText"> Show whole changed sections</label>
+      <label><input type="checkbox" id="showAll"> Show unchanged sections</label></div>
+  </div>
+  <main class="work" id="work" hidden>
+    <div id="rows"></div>
+    <aside aria-label="Changes"><h2>Changes</h2><div id="chgList"></div></aside>
+  </main>
+  <footer>Your PDFs and edits stay in this browser; nothing is uploaded. Bill Compare is part of <a href="../">Cameron's Toolkit</a>; <a href="https://github.com/CameronsToolkit/CameronsToolkit.github.io" rel="noopener">source code on GitHub</a>.<span id="ver"></span></footer>
+</div>
+<style>
+/* Cameron's Toolkit shared look: the Tactile theme (pages-themes/tactile, CC0) with a dark variant.
+   Screen only, so printed pages are unchanged. */
+@media screen{
+:root:root{color-scheme:light;--bg:#e7e7e7;--panel:#f9f9f9;--line:#c4c4c4;--fg:#3d3d3d;--muted:#5f5f5f;--accent:#c4000c;--accent-fg:#fff;--head:#303030;--blend:normal;--shade:rgba(255,255,255,.8);--ok:#0f5a26;--ok-bg:#d3efd9;--warn:#6b4500;--warn-bg:#f8e7bd;--err:#a11;--pill-a:#fdfdfd;--pill-b:#f2f2f2;--pill-line:#b7b7b7;--pill-shadow:#dcdcdc;--desk:#d6d6d6;--hatch:#ececec;--glow:url(data:image/jpeg;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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)}
+@media (prefers-color-scheme:dark){:root:root:not([data-theme="light"]){color-scheme:dark;--bg:#24272c;--panel:#1d2024;--line:#4a4f57;--fg:#d3d7de;--muted:#9aa0aa;--accent:#ff6b73;--accent-fg:#14161a;--head:#f2f2f2;--blend:multiply;--shade:rgba(0,0,0,.6);--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-line:#4a4f57;--pill-shadow:rgba(0,0,0,.45);--desk:#14161a;--hatch:#282c32;--del-bg:#5a2424;--del-fg:#ffd2d2;--ins-bg:#1f4a2e;--ins-fg:#c9f2d4;--mov:#f0cd7a;--mov-bg:#4a3b14;--warn-line:#8a7424;--flash:#7a6618;--glow:radial-gradient(ellipse 620px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0))}}
+:root:root[data-theme="dark"]{color-scheme:dark;--bg:#24272c;--panel:#1d2024;--line:#4a4f57;--fg:#d3d7de;--muted:#9aa0aa;--accent:#ff6b73;--accent-fg:#14161a;--head:#f2f2f2;--blend:multiply;--shade:rgba(0,0,0,.6);--ok:#c9f2d4;--ok-bg:#1f4a2e;--warn:#f0cd7a;--warn-bg:#4a3b14;--err:#ff8c8c;--pill-a:#3a3e45;--pill-b:#2f3238;--pill-line:#4a4f57;--pill-shadow:rgba(0,0,0,.45);--desk:#14161a;--hatch:#282c32;--del-bg:#5a2424;--del-fg:#ffd2d2;--ins-bg:#1f4a2e;--ins-fg:#c9f2d4;--mov:#f0cd7a;--mov-bg:#4a3b14;--warn-line:#8a7424;--flash:#7a6618;--glow:radial-gradient(ellipse 620px 300px at 50% 130px,rgba(255,255,255,.08),rgba(255,255,255,0))}
+html body{background:var(--glow) 50% 0 no-repeat,url(data:image/png;base64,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) var(--bg);background-blend-mode:normal,var(--blend);color:var(--fg);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
+body{--ui:'Helvetica Neue',Helvetica,Arial,sans-serif}
+body h1,body header.top h1{display:inline-flex;align-items:center;gap:.25em;margin:0;font-size:34px;font-weight:900;line-height:1.2;letter-spacing:-1px;color:var(--head)}
+.tk-paw{flex:none;width:1em;height:1em;transform:rotate(14deg)}
+.tk-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:14px;margin:0 0 6px}
+.tk-bar a{color:var(--accent);text-decoration:none}
+body footer a,body .foot a{color:var(--accent)}
+body header.top .sub{display:block;flex-basis:100%}
+body #note{background:var(--panel)}
+.tk-btn,.pick,#swap,.ctl button,.bar button,.bar select,.wbtns button,#clear,button.act,#download,#stop,.btn,.theme-btn,.toolkit-actions a.contact,dialog button{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:700;color:var(--head);background:linear-gradient(to top,var(--pill-a),var(--pill-b));border:1px solid var(--pill-line);border-radius:30px;box-shadow:0 1px 5px var(--pill-shadow);text-shadow:0 1px 0 var(--shade);padding:7px 16px;cursor:pointer}
+dialog{box-sizing:border-box;max-width:420px;width:calc(100% - 32px);padding:0;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg-form{display:block;margin:0;padding:18px}
+.dlg-form h2{margin:0 0 6px;font-size:18px;color:var(--head)}
+.dlg-form p{margin:0;font-size:15px}
+.dlg-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+dialog button.danger,dialog .btn.danger{background:#a11;border-color:#8c0e0e;color:#fff;text-shadow:none}
+}
+@media print{.tk-bar,.tk-paw,dialog{display:none!important}}
+</style>
+<script>
+/* Reused from NERedliner (app.html), unchanged. */
+/* ---------- layout engine ---------- */
+const GLYPH=6, PITCH=22, COLS=73, ICOLS=68, XL=99, XI=127.8, XR=538.2;
+const RED='#c00000';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const isAl=c=>/[A-Za-z0-9]/.test(c||'');
+const isDg=c=>/[0-9]/.test(c||'');
+const same=(a,b)=>!!a.b===!!b.b&&!!a.u===!!b.u&&!!a.s===!!b.s&&!!a.r===!!b.r;
+
+function tokenize(p){
+  const chars=[]; for(const r of p.runs) for(const c of r.t) chars.push({c,b:!!r.b,u:!!r.u,s:!!r.s,r:!!r.r});
+  const toks=[]; let cur=[],gap=[];
+  for(let i=0;i<chars.length;i++){
+    const ch=chars[i];
+    if(ch.c===' '){ if(cur.length){toks.push({gap,cells:cur});cur=[];gap=[];} gap.push(ch); continue;}
+    cur.push(ch);
+    const nx=chars[i+1]&&chars[i+1].c, pv=chars[i-1]&&chars[i-1].c;
+    if(ch.c==='-'&&isAl(pv)&&isAl(nx)&&!(isDg(pv)&&isDg(nx))){toks.push({gap,cells:cur});cur=[];gap=[];}
+  }
+  if(cur.length)toks.push({gap,cells:cur});
+  if(toks.length)toks[0].gap=[];
+  return toks;
+}
+function wrapPara(p){
+  const toks=tokenize(p), lines=[]; if(!toks.length) return lines;
+  const st=p.style||'indent';
+  const colsFor=n=>n===0?(st==='indent'?ICOLS:COLS):(st==='hang'?ICOLS:COLS);
+  const xFor=n=>n===0?(st==='indent'?XI:XL):(st==='hang'?XI:XL);
+  let cur=[],len=0;
+  const flush=last=>{const n=lines.length;lines.push({toks:cur,len,last,cols:colsFor(n),x:xFor(n)});cur=[];len=0;};
+  for(const t of toks){
+    const add=(cur.length?t.gap.length:0)+t.cells.length;
+    if(cur.length&&len+add>colsFor(lines.length)) flush(false);
+    len+=(cur.length?t.gap.length:0)+t.cells.length; cur.push(t);
+  }
+  flush(true);
+  return lines;
+}
+function buildSegs(L){
+  const toks=L.toks, segs=[]; let x=L.x;
+  const nG=toks.slice(1).filter(t=>t.gap.length).length;
+  const extra=(!L.last&&nG>0)?((XR-L.x)-L.len*GLYPH)/nG:0;     // fractional justification, like the drafting software
+  const push=(text,st,w)=>{segs.push({x,text,w,b:!!st.b,u:!!st.u,s:!!st.s,r:!!st.r});x+=w;};
+  toks.forEach((t,i)=>{
+    if(i>0&&t.gap.length){
+      const g=t.gap, all=k=>g.every(c=>c[k]);
+      push(' '.repeat(g.length),{b:all('b'),u:all('u'),s:all('s'),r:all('r')},g.length*GLYPH+extra);
+    }
+    let run=null;
+    for(const c of t.cells){
+      if(run&&same(run,c)) run.text+=c.c; else {if(run)push(run.text,run,run.text.length*GLYPH);run={text:c.c,b:c.b,u:c.u,s:c.s,r:c.r};}
+    }
+    if(run)push(run.text,run,run.text.length*GLYPH);
+  });
+  return segs;
+}
+/* A bill's page 1 is content-driven: it holds as many numbered lines as physically fit (the last line starts at 738.1pt, 23 lines
+   under the bill cover, 27 under an amendment header), and when the enacting clause lands on page 1 the page ends right after it,
+   so Section 1 starts the next page. This holds wherever the clause lands: a long summary that runs onto page 2 (LB650, clause at page 2 line 7) still ends that page after the clause. Changed from NERedliner's page-1-only rule, checked against LB650 (88 pages, every page's line count). */
+const ENACT=/^\s*Be it enacted by the people of the State of Nebraska/i;
+const pageOneCap=top=>Math.floor((738.1-top)/PITCH+0.01)+1;
+function layout(m){
+  const all=[]; for(const p of m.paras){
+    const Ls=wrapPara(p), en=ENACT.test(p.runs.map(r=>r.t).join(''));
+    Ls.forEach((L,j)=>all.push({segs:buildSegs(L),x:L.x,enact:en&&j===Ls.length-1}));
+  }
+  const LY=m.layout, pages=[]; let i=0;
+  do{
+    const first=!pages.length, n=first?LY.firstN:LY.perPage, top0=first?LY.firstTop:LY.bodyTop, lines=[];
+    for(let k=0;k<n&&i<all.length;k++,i++){
+      lines.push({num:k+1,top:top0+k*PITCH,x:all[i].x,segs:all[i].segs});
+      if(LY.enactBreak&&all[i].enact){i++;break;}
+    }
+    pages.push({n:pages.length+1,lines});
+  }while(i<all.length);
+  return pages;
+}
+
+/* Reused from NERedliner (app.html), unchanged. */
+const PDFR=(()=>{
+const WSP=new Set([0,9,10,12,13,32]), DELIM='()<>[]{}/%';
+const NUM=/[+-]?(?:\d+\.?\d*|\.\d+)/y, REF=/\s+(\d+)\s+R(?![A-Za-z])/y, OBJ=/(\d+)\s+(\d+)\s+obj/y;
+const latin=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return s;};
+function skip(s,i){for(;;){const c=s.charCodeAt(i);if(c===37){while(i<s.length){const d=s.charCodeAt(i);if(d===10||d===13)break;i++;}}else if(WSP.has(c))i++;else return i;}}
+function parse(s,i,refs){
+  i=skip(s,i); const ch=s[i];
+  if(i>=s.length) throw new Error('unexpected end');
+  if(ch==='/'){let j=i+1;while(j<s.length&&!WSP.has(s.charCodeAt(j))&&!DELIM.includes(s[j]))j++;
+    return [{name:s.slice(i+1,j).replace(/#([0-9a-fA-F]{2})/g,(_,h)=>String.fromCharCode(parseInt(h,16)))},j];}
+  if(ch==='<'&&s[i+1]==='<'){const d={};i+=2;for(;;){i=skip(s,i);if(s[i]==='>'&&s[i+1]==='>'){i+=2;break;}
+    const [k,j]=parse(s,i,refs);const [v,j2]=parse(s,j,refs);d[k.name]=v;i=j2;}return [d,i];}
+  if(ch==='<'){const j=s.indexOf('>',i);let h=s.slice(i+1,j).replace(/\s+/g,'');if(h.length%2)h+='0';
+    const b=new Uint8Array(h.length/2);for(let k=0;k<b.length;k++)b[k]=parseInt(h.substr(2*k,2),16);return [{str:b},j+1];}
+  if(ch==='('){const out=[];let depth=1;i++;
+    while(i<s.length&&depth>0){let c=s[i];
+      if(c==='\\'){const n=s[i+1];i+=2;
+        if(n==='n')out.push(10);else if(n==='r')out.push(13);else if(n==='t')out.push(9);else if(n==='b')out.push(8);else if(n==='f')out.push(12);
+        else if(/[0-7]/.test(n)){let o=n;while(o.length<3&&/[0-7]/.test(s[i])){o+=s[i];i++;}out.push(parseInt(o,8)&255);}
+        else if(n==='\r'){if(s[i]==='\n')i++;}else if(n==='\n'){}else out.push(n.charCodeAt(0));continue;}
+      if(c==='(')depth++;else if(c===')'){depth--;if(!depth){i++;break;}}
+      out.push(c.charCodeAt(0));i++;}
+    return [{str:Uint8Array.from(out)},i];}
+  if(ch==='['){const a=[];i++;for(;;){i=skip(s,i);if(s[i]===']'){i++;break;}const [v,j]=parse(s,i,refs);a.push(v);i=j;}return [a,i];}
+  NUM.lastIndex=i; const m=NUM.exec(s);
+  if(m){let j=i+m[0].length;const n=parseFloat(m[0]);
+    if(refs&&/^\d+$/.test(m[0])){REF.lastIndex=j;const r=REF.exec(s);if(r)return [{ref:parseInt(m[0]),gen:parseInt(r[1])},j+r[0].length];}
+    return [n,j];}
+  let j=i;while(j<s.length&&!WSP.has(s.charCodeAt(j))&&!DELIM.includes(s[j]))j++;
+  if(j===i)j=i+1;
+  const w=s.slice(i,j); return [w==='true'?true:w==='false'?false:w==='null'?null:{kw:w},j];
+}
+async function inflate(u8){
+  if(typeof DecompressionStream==='undefined') throw new Error('This browser cannot unpack PDF streams');
+  const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+function unpredict(d,parms){
+  const pr=parms.Predictor||1; if(pr<10) return d;
+  const cols=parms.Columns||1, bpp=Math.max(1,Math.ceil((parms.Colors||1)*(parms.BitsPerComponent||8)/8)), rb=Math.ceil(cols*(parms.Colors||1)*(parms.BitsPerComponent||8)/8);
+  const rows=Math.floor(d.length/(rb+1)), out=new Uint8Array(rows*rb);
+  for(let r=0;r<rows;r++){const ft=d[r*(rb+1)];
+    for(let c=0;c<rb;c++){const x=d[r*(rb+1)+1+c], a=c>=bpp?out[r*rb+c-bpp]:0, b=r?out[(r-1)*rb+c]:0, cc=(r&&c>=bpp)?out[(r-1)*rb+c-bpp]:0;
+      let v=x; if(ft===1)v=x+a;else if(ft===2)v=x+b;else if(ft===3)v=x+((a+b)>>1);
+      else if(ft===4){const p=a+b-cc,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-cc);v=x+(pa<=pb&&pa<=pc?a:pb<=pc?b:cc);}
+      out[r*rb+c]=v&255;}}
+  return out;
+}
+class Reader{
+  constructor(u8){this.u8=u8;this.s=latin(u8);this.x=new Map();this.cache=new Map();this.trailer=null;this.fonts=new Map();this.os=new Map();}
+  async init(){
+    const s=this.s,k=s.lastIndexOf('startxref'); if(k<0) throw new Error('This does not look like a PDF file');
+    let off=parseInt(s.slice(k+9).trim().split(/\s+/)[0]); const seen=new Set();
+    while(off!=null&&!isNaN(off)&&!seen.has(off)){seen.add(off);off=await this.readXref(off);}
+    if(!this.trailer||!this.trailer.Root) throw new Error('Could not find the PDF catalog');
+  }
+  async readXref(off){
+    const s=this.s; let i=skip(s,off);
+    if(s.startsWith('xref',i)){
+      i+=4;
+      for(;;){i=skip(s,i); if(s.startsWith('trailer',i)){i+=7;break;}
+        const [a,j]=parse(s,i);const [n,j2]=parse(s,j);i=j2;
+        for(let k=0;k<n;k++){i=skip(s,i);const o=parseInt(s.substr(i,10)),t=s[i+17];i+=18;
+          if(t==='n'&&!this.x.has(a+k))this.x.set(a+k,{t:1,o});}}
+      const [d]=parse(s,i,true); if(!this.trailer)this.trailer=d;
+      if(d.XRefStm!=null) await this.readXref(d.XRefStm);
+      return d.Prev;
+    }
+    const r=await this.readAt(off), d=r.dict, data=await this.decode(r);
+    if(!this.trailer)this.trailer=d;
+    const W=d.W, idx=d.Index||[0,d.Size]; let p=0;
+    const rd=n=>{let v=0;for(let k=0;k<n;k++)v=v*256+data[p++];return v;};
+    for(let q=0;q<idx.length;q+=2)for(let k=0;k<idx[q+1];k++){
+      const t=W[0]?rd(W[0]):1,a=rd(W[1]),b=rd(W[2]);
+      if(!this.x.has(idx[q]+k)){if(t===1)this.x.set(idx[q]+k,{t:1,o:a});else if(t===2)this.x.set(idx[q]+k,{t:2,stm:a,i:b});}}
+    return d.Prev;
+  }
+  async readAt(off){
+    const s=this.s; let i=skip(s,off); OBJ.lastIndex=i; const m=OBJ.exec(s); if(!m) throw new Error('bad object at '+off);
+    i+=m[0].length; let [val,j]=parse(s,i,true); j=skip(s,j);
+    if(val&&typeof val==='object'&&!Array.isArray(val)&&s.startsWith('stream',j)){
+      j+=6; if(s[j]==='\r'&&s[j+1]==='\n')j+=2;else if(s[j]==='\n'||s[j]==='\r')j++;
+      let len=await this.res(val.Length);
+      if(typeof len!=='number'||s.substr(j+len,20).search(/endstream/)<0){const e=s.indexOf('endstream',j);len=e-j;if(s[j+len-1]==='\n')len--;if(s[j+len-1]==='\r')len--;}
+      return {num:parseInt(m[1]),dict:val,data:this.u8.subarray(j,j+len),stream:true};
+    }
+    return {num:parseInt(m[1]),val};
+  }
+  async getObj(n){
+    if(this.cache.has(n)) return this.cache.get(n);
+    const e=this.x.get(n); let out=null;
+    if(e&&e.t===1){const r=await this.readAt(e.o);out=r.stream?r:r.val;}
+    else if(e&&e.t===2){let os=this.os.get(e.stm);
+      if(!os){const st=await this.getObj(e.stm);const data=await this.decode(st);const txt=latin(data);const N=st.dict.N,F=st.dict.First;
+        const hdr=[];let p=0;for(let k=0;k<N*2;k++){const [v,j]=parse(txt,p);hdr.push(v);p=j;}
+        os={txt,F,hdr};this.os.set(e.stm,os);}
+      const num=os.hdr[2*e.i],o=os.hdr[2*e.i+1];[out]=parse(os.txt,os.F+o,true);}
+    this.cache.set(n,out); return out;
+  }
+  async res(v){let d=0;while(v&&typeof v==='object'&&v.ref!==undefined&&d++<20)v=await this.getObj(v.ref);return v;}
+  async decode(st){
+    let f=await this.res(st.dict.Filter); if(f==null) return st.data; const fl=Array.isArray(f)?f:[f];
+    let pm=await this.res(st.dict.DecodeParms); const pms=Array.isArray(pm)?pm:[pm];
+    let d=st.data;
+    for(let k=0;k<fl.length;k++){const nm=(await this.res(fl[k])).name;
+      if(nm==='FlateDecode'||nm==='Fl'){d=await inflate(d);const p=await this.res(pms[k]);if(p&&typeof p==='object')d=unpredict(d,{Predictor:await this.res(p.Predictor),Columns:await this.res(p.Columns),Colors:await this.res(p.Colors),BitsPerComponent:await this.res(p.BitsPerComponent)});}
+      else throw new Error('Unsupported PDF stream filter: '+nm);}
+    return d;
+  }
+  async pages(){
+    const root=await this.res(this.trailer.Root), out=[];
+    const walk=async(node,inh)=>{node=await this.res(node);const i2={...inh};
+      for(const k of ['Resources','MediaBox'])if(node[k]!==undefined)i2[k]=node[k];
+      const kids=await this.res(node.Kids);
+      if(kids)for(const kid of kids)await walk(kid,i2);else out.push({node,inh:i2});};
+    await walk(root.Pages,{}); return out;
+  }
+  async loadFont(ref){
+    const key=ref&&ref.ref!==undefined?ref.ref:null; if(key!=null&&this.fonts.has(key))return this.fonts.get(key);
+    const f=await this.res(ref), sub=(await this.res(f.Subtype)).name;
+    let base=((await this.res(f.BaseFont))||{}).name||'';
+    const info={bold:false,cmap:new Map(),w:new Map(),dw:600,bytes:1};
+    if(sub==='Type0'){info.bytes=2;const d=await this.res((await this.res(f.DescendantFonts))[0]);
+      base+=' '+(((await this.res(d.BaseFont))||{}).name||'');
+      const dw=await this.res(d.DW); info.dw=typeof dw==='number'?dw:1000;
+      const W=await this.res(d.W)||[];
+      for(let i=0;i<W.length;){const a=await this.res(W[i]),b=await this.res(W[i+1]);
+        if(Array.isArray(b)){for(let k=0;k<b.length;k++)info.w.set(a+k,await this.res(b[k]));i+=2;}
+        else{const w=await this.res(W[i+2]);for(let c=a;c<=b&&c-a<70000;c++)info.w.set(c,w);i+=3;}}}
+    else{const fc=await this.res(f.FirstChar),ws=await this.res(f.Widths);info.dw=600;
+      if(Array.isArray(ws))for(let k=0;k<ws.length;k++)info.w.set(fc+k,await this.res(ws[k]));}
+    info.bold=/bold/i.test(base);
+    const tu=await this.res(f.ToUnicode);
+    if(tu&&tu.stream){const txt=latin(await this.decode(tu));
+      const hexs=h=>{let o='';for(let k=0;k+3<h.length+1;k+=4)o+=String.fromCharCode(parseInt(h.substr(k,4),16));return o;};
+      for(const blk of txt.matchAll(/beginbfchar([\s\S]*?)endbfchar/g))
+        for(const m of blk[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g))info.cmap.set(parseInt(m[1],16),hexs(m[2]));
+      for(const blk of txt.matchAll(/beginbfrange([\s\S]*?)endbfrange/g))
+        for(const m of blk[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])/g)){
+          const lo=parseInt(m[1],16),hi=parseInt(m[2],16);
+          if(m[3][0]==='<'){const base=hexs(m[3].slice(1,-1));
+            for(let c=lo;c<=hi;c++)info.cmap.set(c,base.slice(0,-1)+String.fromCharCode(base.charCodeAt(base.length-1)+c-lo));}
+          else{const arr=[...m[3].matchAll(/<([0-9a-fA-F]+)>/g)];for(let c=lo;c<=hi&&c-lo<arr.length;c++)info.cmap.set(c,hexs(arr[c-lo][1]));}}}
+    if(key!=null)this.fonts.set(key,info); return info;
+  }
+  async content(page){
+    const c=await this.res(page.node.Contents); const list=Array.isArray(c)?c:[c]; let out='';
+    for(const r of list){const st=await this.res(r);out+=latin(await this.decode(st))+'\n';}
+    return out;
+  }
+}
+const mul=(A,B)=>[A[0]*B[0]+A[1]*B[2],A[0]*B[1]+A[1]*B[3],A[2]*B[0]+A[3]*B[2],A[2]*B[1]+A[3]*B[3],A[4]*B[0]+A[5]*B[2]+B[4],A[4]*B[1]+A[5]*B[3]+B[5]];
+function cmyk(c,m,y,k){return [(1-c)*(1-k),(1-m)*(1-k),(1-y)*(1-k)];}
+async function readPage(rd,page){
+  const mb=(await Promise.all((await rd.res(page.inh.MediaBox)||[0,0,612,792]).map(v=>rd.res(v))));
+  const H=mb[3]-mb[1], W=mb[2]-mb[0];
+  const res=await rd.res(page.inh.Resources)||{}; const fdict=await rd.res(res.Font)||{}; const fonts={};
+  for(const k of Object.keys(fdict)) fonts[k]=await rd.loadFont(fdict[k]);
+  const s=await rd.content(page); const chars=[],lines=[];
+  let ctm=[1,0,0,1,-mb[0],-mb[1]], stack=[], tm=[1,0,0,1,0,0], tlm=tm, font=null, size=1, tc=0, tw=0, th=1, tl=0, rise=0;
+  let fill=[0,0,0], stroke=[0,0,0], path=[], rects=[], clip=false, cur=null, lw=1;
+  const toDev=(x,y)=>[ctm[0]*x+ctm[2]*y+ctm[4],ctm[1]*x+ctm[3]*y+ctm[5]];
+  const show=bytes=>{
+    if(!font)return; const step=font.bytes;
+    for(let i=0;i+step<=bytes.length;i+=step){
+      const code=step===2?(bytes[i]<<8|bytes[i+1]):bytes[i];
+      const w0=(font.w.has(code)?font.w.get(code):font.dw)/1000;
+      const T=mul(tm,ctm), vs=Math.hypot(T[2],T[3])*size, hs=Math.hypot(T[0],T[1])*th;
+      const txt=font.cmap.has(code)?font.cmap.get(code):(step===1?String.fromCharCode(code):'?');
+      const y=T[5]+rise*Math.hypot(T[2],T[3]);
+      chars.push({text:txt,x0:T[4],x1:T[4]+w0*size*hs,top:(H-y)-0.7*vs,size:vs,bold:font.bold,color:fill.slice()});
+      const tx=(w0*size+tc+(step===1&&code===32?tw:0))*th; tm=mul([1,0,0,1,tx,0],tm);
+    }
+  };
+  let i=0; const ops=[]; let args=[];
+  while(true){
+    i=skip(s,i); if(i>=s.length)break;
+    if(s.startsWith('BI',i)&&/\s/.test(s[i+2]||' ')){const e=s.indexOf('EI',i+2);i=e<0?s.length:e+2;args=[];continue;}
+    const [v,j]=parse(s,i,false); i=j;
+    if(!(v&&typeof v==='object'&&v.kw!==undefined)){args.push(v);continue;}
+    const op=v.kw, a=args; args=[];
+    switch(op){
+      case 'q':stack.push({ctm,fill,stroke,font,size,tc,tw,th,tl,rise,lw});break;
+      case 'Q':{const t=stack.pop();if(t)({ctm,fill,stroke,font,size,tc,tw,th,tl,rise,lw}=t);break;}
+      case 'cm':ctm=mul(a.slice(0,6),ctm);break;
+      case 'w':lw=a[0];break;
+      case 'BT':tm=[1,0,0,1,0,0];tlm=tm;break;
+      case 'Tf':font=fonts[a[0].name]||null;size=a[1];break;
+      case 'Tc':tc=a[0];break;case 'Tw':tw=a[0];break;case 'Tz':th=a[0]/100;break;case 'TL':tl=a[0];break;case 'Ts':rise=a[0];break;
+      case 'Tm':tm=a.slice(0,6);tlm=tm;break;
+      case 'Td':tlm=mul([1,0,0,1,a[0],a[1]],tlm);tm=tlm;break;
+      case 'TD':tl=-a[1];tlm=mul([1,0,0,1,a[0],a[1]],tlm);tm=tlm;break;
+      case 'T*':tlm=mul([1,0,0,1,0,-tl],tlm);tm=tlm;break;
+      case 'Tj':show(a[0].str);break;
+      case "'":tlm=mul([1,0,0,1,0,-tl],tlm);tm=tlm;show(a[0].str);break;
+      case '"':tw=a[0];tc=a[1];tlm=mul([1,0,0,1,0,-tl],tlm);tm=tlm;show(a[2].str);break;
+      case 'TJ':for(const e of a[0]){if(typeof e==='number')tm=mul([1,0,0,1,-e/1000*size*th,0],tm);else if(e&&e.str)show(e.str);}break;
+      case 'rg':fill=a.slice(0,3);break;case 'g':fill=[a[0],a[0],a[0]];break;case 'k':fill=cmyk(...a);break;
+      case 'RG':stroke=a.slice(0,3);break;case 'G':stroke=[a[0],a[0],a[0]];break;
+      case 'm':path=[[[a[0],a[1]]]];cur=path[0];break;
+      case 'l':if(!cur){cur=[[a[0],a[1]]];path=[cur];}else cur.push([a[0],a[1]]);break;
+      case 're':rects.push(a.slice(0,4));break;
+      case 'W':case 'W*':clip=true;break;
+      case 'S':case 's':case 'B':case 'b':
+        if(!clip)for(const sp of path)for(let k=0;k+1<sp.length;k++){const p=toDev(...sp[k]),q=toDev(...sp[k+1]);
+          if(Math.abs(p[1]-q[1])<0.3)lines.push({x0:Math.min(p[0],q[0]),x1:Math.max(p[0],q[0]),top:H-(p[1]+q[1])/2,color:stroke.slice()});}
+        path=[];cur=null;clip=false;rects=[];break;
+      case 'f':case 'F':case 'f*':
+        if(!clip)for(const r of rects){const p=toDev(r[0],r[1]),q=toDev(r[0]+r[2],r[1]+r[3]);
+          if(Math.abs(p[1]-q[1])<1.5)lines.push({x0:Math.min(p[0],q[0]),x1:Math.max(p[0],q[0]),top:H-(p[1]+q[1])/2,color:fill.slice()});}
+        path=[];cur=null;clip=false;rects=[];break;
+      case 'n':path=[];cur=null;clip=false;rects=[];break;
+    }
+  }
+  return {width:W,height:H,chars,lines};
+}
+async function readAll(u8){
+  const rd=new Reader(u8); await rd.init(); const pages=await rd.pages(), out=[];
+  for(const p of pages) out.push(await readPage(rd,p));
+  return out;
+}
+return {readAll};
+})();
+
+/* Reused from NERedliner (app.html), unchanged. */
+const PRESET={
+  bill:{firstTop:254.1,firstN:23,bodyTop:60.1,perPage:31,enactBreak:true},
+  amendment:{firstTop:152.1,firstN:27,bodyTop:78.1,perPage:31,enactBreak:false},
+  other:{firstTop:152.1,firstN:27,bodyTop:78.1,perPage:31,enactBreak:false}
+};
+function extractModel(pages){
+  const UL=8.3, ST=4.6, TOL=1.4, r1=v=>Math.round(v*10)/10;
+  const paras=[], running=[], front=[], footer=[];
+  const perPage=[], firstTops=[]; let prevFull=false;
+  pages.forEach((pg,pi)=>{
+    const hl=pg.lines; const chars=pg.chars.slice().sort((a,b)=>a.top-b.top||a.x0-b.x0);
+    const rows=[]; for(const c of chars){const r=rows[rows.length-1]; if(r&&Math.abs(c.top-r.top)<1.0){r.cs.push(c);}else rows.push({top:c.top,cs:[c]});}
+    let count=0, firstTop=null;
+    for(const row of rows){
+      const cs=row.cs.sort((a,b)=>a.x0-b.x0), top=Math.round(row.top);
+      if(top>750){ if(pi===0){const t=cs.map(c=>c.text).join('').trim(); if(t)footer.push(t);} continue; }
+      if(top<55){ if(pi===0){const t=cs.filter(c=>c.x0<300).map(c=>c.text).join('').trim(); if(t)running.push(t);} continue; }
+      const numcs=cs.filter(c=>c.x1<=90);
+      if(!numcs.length||!/^\d+$/.test(numcs.map(c=>c.text).join(''))){
+        if(pi===0){
+          let t='',px=null; for(const c of cs){if(px!==null&&c.x0-px>2&&c.text!==' '&&!t.endsWith(' '))t+=' ';t+=c.text;px=c.x1;}
+          t=t.trim(); if(!t)continue;
+          const x0=cs[0].x0,x1=cs[cs.length-1].x1;
+          const f={t,top:r1(cs[0].top),size:Math.round(cs[0].size),bold:cs[0].bold};
+          if(Math.abs((x0+x1)/2-305)<8&&x0>120)f.cx=r1((x0+x1)/2);else f.x=r1(x0);
+          front.push(f);
+        }
+        continue;
+      }
+      const body=cs.filter(c=>c.x0>=90); count++;
+      if(firstTop===null)firstTop=r1(cs[0].top);
+      const bx=body.length?body[0].x0:99, full=body.length?Math.max(...body.map(c=>c.x1))>=537.6:false;
+      const runs=[];
+      for(const c of body){
+        const mid=(c.x0+c.x1)/2;
+        const hit=off=>hl.some(l=>Math.abs(l.top-(c.top+off))<TOL&&l.x0-1<=mid&&mid<=l.x1+1);
+        const col=c.color, red=!!col&&col.length===3&&col[0]>.6&&col[1]<.3;
+        const k=[c.bold,hit(UL),hit(ST),red], last=runs[runs.length-1];
+        if(last&&last.b===k[0]&&last.u===k[1]&&last.s===k[2]&&last.r===k[3])last.t+=c.text;
+        else runs.push({t:c.text,b:k[0],u:k[1],s:k[2],r:k[3]});
+      }
+      if(!runs.length){prevFull=false;continue;}
+      if(prevFull&&paras.length&&!(bx>110&&paras[paras.length-1].style==='indent')){
+        const p=paras[paras.length-1]; if(bx>110)p.style='hang';
+        const prev=p.runs, glue=prev[prev.length-1].t.endsWith('-')?'':' ';
+        runs[0].t=glue+runs[0].t; for(const r of runs)prev.push(r);
+      }else paras.push({style:bx>110?'indent':'flush',runs});
+      prevFull=full;
+    }
+    perPage.push(count); firstTops.push(firstTop);
+  });
+  for(const p of paras){
+    const out=[]; for(const r of p.runs){
+      const pc=out.length?out[out.length-1].t.slice(-1):'';                      /* a double space right after a period is real ("Sec. 33.  Sections ..."), keep it; collapse any other run of spaces */
+      r.t=r.t.replace(/ {2,}/g,(m,o,s)=>m.length===2&&(o>0?s[o-1]:pc)==='.'?'  ':' ');const l=out[out.length-1];
+      if(l&&l.b===r.b&&l.u===r.u&&l.s===r.s&&l.r===r.r)l.t+=r.t;else out.push(r);}
+    out.forEach((r,i)=>{if(r.t===' '&&i>0&&i<out.length-1)for(const k of 'usr')if(out[i-1][k]&&out[i+1][k])r[k]=true;});
+    const merged=[]; for(const r of out){const l=merged[merged.length-1];
+      if(l&&l.b===r.b&&l.u===r.u&&l.s===r.s&&l.r===r.r)l.t+=r.t;else merged.push(r);}
+    p.runs=merged;
+  }
+  if(!paras.length) throw new Error('No numbered text lines were found. This tool reads bills and amendments from the legislature’s drafting system.');
+  /* document type */
+  const ftxt=front.map(f=>f.t).join(' '), firstText=paras[0].runs.map(r=>r.t).join('');
+  let docType='other';
+  if(/LEGISLATIVE BILL/i.test(ftxt)||/^A BILL FOR AN ACT/i.test(firstText))docType='bill';
+  else if(/AMENDMENT/i.test(ftxt)||/^AM\d+/i.test(running[0]||''))docType='amendment';
+  const pre=PRESET[docType], n=pages.length, mid=perPage.slice(1,-1).filter(Boolean);
+  const top1=firstTops[0]??pre.firstTop;
+  const layout={
+    firstTop:top1,
+    firstN:docType==='bill'?pageOneCap(top1):(n>1?perPage[0]:pre.firstN),   /* a bill's page 1 is as long as the content makes it (see layout), so what the file happened to hold is not a limit */
+    bodyTop:n>1&&firstTops[1]?firstTops[1]:pre.bodyTop,
+    perPage:mid.length?Math.max(...mid):pre.perPage,
+    enactBreak:docType==='bill'};
+  let author='',note='';
+  for(const t of footer){const m=t.match(/^Redlined by (.*?)(?: · (.*))?$/); if(m){author=m[1];note=m[2]||'';}}
+  return {docType,layout,running,front,paras,author,note};
+}
+async function modelFromPDF(u8){return extractModel(await PDFR.readAll(u8));}
+
+/* Reused from NERedliner (app.html), unchanged. */
+/* word alignment (Myers diff on top of a common prefix/suffix trim): map[i] = index in b of a[i], or -1 */
+function matchWords(a,b){
+  const n=a.length,m=b.length,map=new Int32Array(n).fill(-1);
+  let s=0; while(s<n&&s<m&&a[s]===b[s]){map[s]=s;s++;}
+  let e=0; while(e<n-s&&e<m-s&&a[n-1-e]===b[m-1-e]){map[n-1-e]=m-1-e;e++;}
+  const A=a.slice(s,n-e),B=b.slice(s,m-e),N=A.length,M=B.length;
+  if(!N||!M) return map;
+  const MAX=Math.min(N+M,3000), off=MAX+1, V=new Int32Array(2*MAX+3), trace=[]; let done=-1;
+  for(let d=0;d<=MAX&&done<0;d++){
+    trace.push(V.slice(off-d-1,off+d+2));
+    for(let k=-d;k<=d;k+=2){
+      let x=(k===-d||(k!==d&&V[off+k-1]<V[off+k+1]))?V[off+k+1]:V[off+k-1]+1, y=x-k;
+      while(x<N&&y<M&&A[x]===B[y]){x++;y++;}
+      V[off+k]=x;
+      if(x>=N&&y>=M){done=d;break;}
+    }
+  }
+  if(done<0) return map;                       /* too different to align: the middle counts as replaced */
+  let x=N,y=M;
+  for(let d=done;d>=0;d--){
+    const v=trace[d], g=k=>v[k+d+1], k=x-y, pk=(k===-d||(k!==d&&g(k-1)<g(k+1)))?k+1:k-1, px=g(pk), py=px-pk;
+    while(x>px&&y>py){x--;y--;map[s+x]=s+y;}
+    x=px;y=py;
+  }
+  return map;
+}
+
+/* Two drafts -> provision identities -> corresponding sections -> word differences.
+   PDF extraction/layout are unchanged. Matching normalization NEVER changes diff text. */
+const PIL='¶';
+const HEAD=/^(?:Section|Sec\.)\s*(\d+)\.(?:[a-z]\.)?/;
+const isPunct=t=>/^[,;:.]+$/.test(t);
+function pageLineTable(m){
+  const t=[];for(const pg of layout(m))for(const L of pg.lines)t.push({page:pg.n,line:L.num});
+  return i=>t[Math.min(Math.max(i,0),t.length-1)]||{page:1,line:1};
+}
+function paraWords(p,ln0){
+  const raw=[];let cur=null,ln=ln0;
+  for(const L of wrapPara(p)){
+    for(const tk of L.toks){if(!cur||tk.gap.length){cur={cells:[],line:ln,end:ln};raw.push(cur);}for(const c of tk.cells)cur.cells.push(c);cur.end=ln;}
+    ln++;
+  }
+  return {raw,lines:ln-ln0};
+}
+const mkTok=(cells,line,end,sp)=>({t:cells.map(c=>c.c).join(''),s:cells.length>0&&cells.every(c=>c.s),b:cells.every(c=>c.b),u:cells.every(c=>c.u),line,end,sp});
+function splitPunct(raw){
+  const W=[];
+  for(const r of raw){
+    const t=r.cells.map(c=>c.c).join(''),k=((t.match(/^.*[A-Za-z0-9]([,;:.]+)$/)||[])[1]||'').length;
+    if(k&&k<t.length){W.push(mkTok(r.cells.slice(0,t.length-k),r.line,r.end,true));W.push(mkTok(r.cells.slice(t.length-k),r.end,r.end,false));}
+    else W.push(mkTok(r.cells,r.line,r.end,true));
+  }
+  return W;
+}
+const REPL=/^\s*\d+\.\s*Strike\s+(?:the\s+original\s+sections?|all\s+after\s+the\s+enacting\s+clause|everything\s+after\s+the\s+enacting\s+clause)\b[^]*?insert\s+the\s+following/i;
+const INSTR=/^\s*\d+\.\s+(?:Strike|Insert|On page|Renumber|Correct|Amend|Add|Delete)\b/i;
+function replacementInfo(m){
+  if(m.docType!=='amendment'||!m.paras.length)return null;
+  const t=p=>p.runs.map(r=>r.t).join('');
+  if(!REPL.test(t(m.paras[0])))return null;
+  return {instr:t(m.paras[0]).replace(/\s+/g,' ').trim(),other:m.paras.slice(1).filter(p=>INSTR.test(t(p))).length};
+}
+function docSections(m,opts){
+  opts=opts||{};
+  const PL=pageLineTable(m),secs=[];let ln=0,sec=null;
+  const open=(label,num,kind)=>{sec={label,num,kind,toks:[],eff:[],paras:0};secs.push(sec);};
+  open(m.docType==='bill'?'Summary':m.docType==='amendment'?'Amendment text':'Text',null,'pre');
+  m.paras.forEach((p,pi)=>{
+    if(opts.skipFirst&&pi===0){ln+=paraWords(p,ln).lines;return;}
+    if(opts.skipStd&&sec.kind==='pre'&&/^\s*(A BILL FOR AN ACT\b|AN ACT\b|Be it enacted\b)/i.test(p.runs.map(r=>r.t).join(''))){ln+=paraWords(p,ln).lines;return;}
+    const text=p.runs.map(r=>r.t).join('').replace(/ /g,' ').trim(),hm=text.match(HEAD);
+    const {raw,lines}=paraWords(p,ln);let W;
+    if(hm){
+      const want=hm[0].replace(/\s+/g,'').length;let k=0,got=0;
+      while(k<raw.length&&got<want){got+=raw[k].cells.map(c=>c.c).join('').replace(/\s+/g,'').length;k++;}
+      const head=raw.slice(0,k),label=head.map(r=>r.cells.map(c=>c.c).join('')).join(' ');
+      open(label,+hm[1],'sec');
+      W=[{t:label,s:false,b:true,u:false,line:head[0].line,end:head[k-1].end,sp:false,head:true,cmp:'#'},...splitPunct(raw.slice(k))];
+    }else W=splitPunct(raw);
+    ln+=lines;
+    if(W.some(w=>!w.s)&&sec.eff.length&&!hm){sec.toks.push({t:PIL,s:false,brk:true,line:W[0].line,end:W[0].line,sp:false,para:sec.paras});sec.eff.push(sec.toks.length-1);}
+    W.forEach((w,i)=>{w.para=sec.paras;if(i===0)w.sp=false;if(w.cmp===undefined)w.cmp=w.t;sec.toks.push(w);if(!w.s)sec.eff.push(sec.toks.length-1);});
+    sec.paras++;
+  });
+  for(const s of secs){const real=s.toks.filter(t=>!t.brk);s.firstLoc=real.length?PL(real[0].line):null;s.lastLoc=real.length?PL(real[real.length-1].end):null;s.pl=PL;}
+  if(m.front&&m.front.length&&!opts.replace&&!opts.skipStd){
+    const cov={label:'Cover page',num:null,kind:'cover',toks:[],eff:[],paras:0,firstLoc:null,lastLoc:null,pl:PL};
+    m.front.forEach(f=>{
+      f.t.split(/\s+/).filter(Boolean).forEach((w,i)=>{
+        const raw=[{cells:[...w].map(c=>({c,b:!!f.bold,u:false,s:false,r:false})),line:-1,end:-1}];
+        splitPunct(raw).forEach((t,k)=>{if(k===0)t.sp=i>0;t.para=cov.paras;t.cmp=t.t;t.line=-1;t.end=-1;cov.toks.push(t);cov.eff.push(cov.toks.length-1);});
+      });cov.paras++;
+    });secs.unshift(cov);
+  }
+  if(opts.replace||opts.skipStd){const pre=secs[0];if(m.docType==='bill'||!pre.eff.length)secs.shift();else{pre.kind='sec';pre.label='Text before Section 1';}}
+  for(const s of secs)s.provision=provisionInfo(s);
+  return secs;
+}
+function provisionText(sec){
+  return sec.eff.map(i=>sec.toks[i]).filter(t=>!t.head&&!t.s).map(t=>t.brk?' ':((t.sp?' ':'')+t.t)).join('').replace(/\s+/g,' ').trim();
+}
+function provisionInfo(sec){
+  const text=provisionText(sec);let type=sec.kind,statute=null,body=text;
+  if(sec.kind==='sec'){
+    type='new';
+    const m=text.match(/^Section\s+(\d+-\d[\d,]*(?:\.\d+)?)\s*,\s*(?:Reissue Revised Statutes of Nebraska|Revised Statutes(?: Cumulative)? Supplement,\s*\d{4})\s*,\s*is amended to read\s*:/i);
+    if(m){type='statute';statute=m[1];body=text.slice(m[0].length).trim();}
+    else if(/^The following sections? (?:is|are) outright repealed\b/i.test(text))type='outright-repeal';
+    else if(/^Original sections?\b/i.test(text)&&/\b(?:is|are) repealed\s*\./i.test(text))type='original-repeal';
+    else if(/^Since an emergency exists\b/i.test(text))type='emergency';
+    else if(/^(?:Sections?\b[^.]*\bof this act|This act)\s+(?:shall\s+)?becomes? operative\b/i.test(text))type='operative';
+    else if(/^Section\s+\d+-/i.test(text))type='unknown-statute';
+  }
+  return {type,statute,text,body,normalized:body.toLowerCase().replace(/\s+/g,' ').trim()};
+}
+function matchSections(O,N){
+  const A=O.map(s=>s.provision=provisionInfo(s)),B=N.map(s=>s.provision=provisionInfo(s));
+  const n=O.length,m=N.length,pairs=[],po=new Int32Array(n).fill(-1),pn=new Int32Array(m).fill(-1);
+  const compatible=(i,j)=>A[i].type===B[j].type&&(A[i].type!=='unknown-statute'||A[i].text===B[j].text)&&(A[i].type!=='statute'||A[i].statute===B[j].statute);
+  const add=(i,j,reason,sim,reliable)=>{po[i]=j;pn[j]=i;pairs.push({i,j,kind:'same',sim,reason,reliable});};
+  const unique=(x,y,reason)=>{
+    const group=keys=>{const g=new Map();keys.forEach((k,i)=>{if(k!=null){if(!g.has(k))g.set(k,[]);g.get(k).push(i);}});return g;};
+    const a=group(x),b=group(y);
+    for(const [key,is]of a){const js=b.get(key);if(is.length===1&&js&&js.length===1){const i=is[0],j=js[0];if(po[i]<0&&pn[j]<0&&compatible(i,j))add(i,j,reason,1,true);}}
+  };
+  unique(A.map(a=>a.type==='statute'?a.statute:null),B.map(b=>b.type==='statute'?b.statute:null),'statute');
+  for(const type of ['pre','cover']){
+    const is=A.flatMap((a,i)=>a.type===type?[i]:[]),js=B.flatMap((b,j)=>b.type===type?[j]:[]);
+    if(is.length===1&&js.length===1)add(is[0],js[0],'document-part',1,false);
+  }
+  const key=a=>a.normalized?a.type+'|'+(a.statute||'')+'|'+a.normalized:null;
+  unique(A.map(key),B.map(key),'exact');
+  // Identical copies align only at equal multiplicity; they cannot establish reference identity.
+  const copies=new Map();
+  A.forEach((a,i)=>{if(po[i]<0&&key(a)){if(!copies.has(key(a)))copies.set(key(a),[]);copies.get(key(a)).push(i);}});
+  for(const [k,is]of copies){const js=B.flatMap((b,j)=>pn[j]<0&&key(b)===k?[j]:[]);if(is.length>1&&is.length===js.length)is.forEach((i,q)=>{if(compatible(i,js[q]))add(i,js[q],'identical-copy',1,false);});}
+  for(const type of ['operative','emergency']){
+    const is=A.flatMap((a,i)=>a.type===type&&po[i]<0?[i]:[]),js=B.flatMap((b,j)=>b.type===type&&pn[j]<0?[j]:[]);
+    if(is.length===1&&js.length===1)add(is[0],js[0],'document-role',1,false);
+  }
+  // Rare words and ordered phrases outweigh recurring vocabulary. Bill numbers never score.
+  const features=a=>{
+    const words=a.normalized.match(/[a-z0-9]+(?:[-,.][a-z0-9]+)*/g)||[],f=new Map(),put=(k,w)=>f.set(k,(f.get(k)||0)+w);
+    for(const w of words)put('w:'+w,1);for(let i=1;i<words.length;i++)put('p:'+words[i-1]+' '+words[i],2);return f;
+  };
+  const FA=A.map(features),FB=B.map(features),df=new Map(),total=n+m;
+  for(const f of [...FA,...FB])for(const k of f.keys())df.set(k,(df.get(k)||0)+1);
+  const weight=k=>1+Math.log((total+1)/((df.get(k)||0)+1));
+  const size=f=>{let z=0;for(const [k,v]of f)z+=v*weight(k);return z;};
+  const sa=FA.map(size),sb=FB.map(size);
+  const score=(i,j)=>{let z=0;for(const [k,v]of FA[i])z+=Math.min(v,FB[j].get(k)||0)*weight(k);return sa[i]+sb[j]?2*z/(sa[i]+sb[j]):0;};
+  const edges=[];for(let i=0;i<n;i++)if(po[i]<0)for(let j=0;j<m;j++)if(pn[j]<0&&compatible(i,j))edges.push({i,j,s:score(i,j)});
+  const bestO=Array.from({length:n},()=>[]),bestN=Array.from({length:m},()=>[]);
+  for(const e of edges){bestO[e.i].push(e);bestN[e.j].push(e);}
+  for(const es of [...bestO,...bestN])es.sort((a,b)=>b.s-a.s||a.i-b.i||a.j-b.j);
+  // Mutual best with a margin on BOTH sides. Rejected leftovers are not reassigned.
+  for(const e of edges){
+    if(bestO[e.i][0]!==e||bestN[e.j][0]!==e)continue;
+    if(e.s<(A[e.i].type==='statute'?0.82:0.72)||e.s-(bestO[e.i][1]?.s||0)<0.10||e.s-(bestN[e.j][1]?.s||0)<0.10)continue;
+    add(e.i,e.j,'text',e.s,e.s>=0.95);
+  }
+  // Classify moves AFTER identity matching using a longest increasing subsequence.
+  pairs.sort((a,b)=>a.i-b.i);const len=pairs.map(()=>1),prev=pairs.map(()=>-1);let end=-1;
+  for(let k=0;k<pairs.length;k++){for(let q=0;q<k;q++)if(pairs[q].j<pairs[k].j&&len[q]+1>len[k]){len[k]=len[q]+1;prev[k]=q;}if(end<0||len[k]>len[end])end=k;}
+  const spine=new Set();for(let k=end;k>=0;k=prev[k])spine.add(k);pairs.forEach((p,k)=>{if(!spine.has(k))p.kind='moved';});
+  return {pairs,po,pn};
+}
+function reliableRefMap(O,N,M){
+  const oc=new Map(),nc=new Map(),map=new Map();
+  for(const s of O)if(s.num!=null)oc.set(s.num,(oc.get(s.num)||0)+1);
+  for(const s of N)if(s.num!=null)nc.set(s.num,(nc.get(s.num)||0)+1);
+  for(const p of M.pairs){const a=O[p.i],b=N[p.j];if(p.reliable&&a.num!=null&&b.num!=null&&oc.get(a.num)===1&&nc.get(b.num)===1)map.set(a.num,b.num);}
+  return map;
+}
+function applyRefMap(sec,map){
+  const E=sec.eff,T=i=>sec.toks[E[i]];
+  for(let a=0;a<E.length;a++){
+    if(!/^sections?$/i.test(T(a).t))continue;
+    let b=a+1;const parts=[];
+    while(b<E.length&&(/^\d+$/.test(T(b).t)||/^(to|and|or|through)$/i.test(T(b).t)||T(b).t===',')){parts.push(T(b));b++;}
+    const next=[0,1,2].map(k=>b+k<E.length?T(b+k).t.toLowerCase():'');
+    if(!parts.length||next.join(' ')!=='of this act')continue;
+    let valid=true,expectNumber=true;const edits=[];
+    for(let k=0;k<parts.length;k++){
+      const t=parts[k],s=t.t;
+      if(/^\d+$/.test(s)){
+        if(!expectNumber||!map.has(+s)){valid=false;break;}edits.push([t,String(map.get(+s))]);expectNumber=false;
+      }else if(/^(to|through)$/i.test(s)){
+        const left=parts[k-1],right=parts[k+1];
+        if(expectNumber||(k>=2&&/^(to|through)$/i.test(parts[k-2].t))||!right||!/^\d+$/.test(right.t)){valid=false;break;}
+        const lo=+left.t,hi=+right.t,base=map.get(lo);
+        if(hi<lo||hi-lo>10000){valid=false;break;}
+        for(let v=lo;v<=hi;v++)if(!map.has(v)||map.get(v)!==base+v-lo){valid=false;break;}
+        if(!valid)break;expectNumber=true;
+      }else if(s===','||/^(and|or)$/i.test(s)){
+        if(expectNumber){if(s!==','&&k>0&&parts[k-1].t===',')continue;valid=false;break;}expectNumber=true;
+      }else{valid=false;break;}
+    }
+    if(valid&&!expectNumber)for(const [t,value]of edits)t.cmp=value;
+    a=b-1;
+  }
+}
+function compareDocs(mo,mn,opts){
+  opts=opts||{};const ro=replacementInfo(mo),rn=replacementInfo(mn),replace=!!(ro||rn),notes=[];
+  if(replace){const r=rn||ro,a=rn?mn:mo,b=rn?mo:mn;notes.push(`${docIdOf(a)} replaces the text of ${docIdOf(b)} (\u201c${r.instr.replace(/^\d+\.\s*/,'').replace(/:\s*$/,'')}\u201d). The comparison starts at Section 1; the bill\u2019s cover and summary are not compared.`);}
+  const O=docSections(mo,{replace,skipFirst:!!ro,skipStd:opts.skipStd}),N=docSections(mn,{replace,skipFirst:!!rn,skipStd:opts.skipStd}),M=matchSections(O,N);
+  const numMap=reliableRefMap(O,N,M);for(const s of O)applyRefMap(s,numMap);
+  const byNew=new Map(M.pairs.map(p=>[p.j,p])),rows=[],hunks=[];let hid=0;
+  const loc=(sec,idx)=>{const t=sec.toks[idx];if(!t||t.line<0)return null;const p=sec.pl(t.line);return `Page ${p.page}, Line ${p.line}`;};
+  const diffPair=(so,sn,row)=>{
+    const A=so.eff.map(i=>so.toks[i].cmp),B=sn.eff.map(i=>sn.toks[i].cmp),map=matchWords(A,B),inB=new Uint8Array(B.length);for(const j of map)if(j>=0)inB[j]=1;
+    let h=null,i=0,j=0,lastO=-1,lastN=-1;const cur=()=>h||(h={del:[],ins:[],afterO:lastO,afterN:lastN});
+    const flush=()=>{
+      if(!h)return;const d=h.del.map(k=>so.eff[k]),a=h.ins.map(k=>sn.eff[k]),id=hid++;
+      for(const k of d){so.toks[k].st='del';so.toks[k].h=id;}for(const k of a){sn.toks[k].st='ins';sn.toks[k].h=id;}
+      const onlyBrk=[...d.map(k=>so.toks[k]),...a.map(k=>sn.toks[k])].every(t=>t.brk);
+      const kind=onlyBrk?(a.length?'split':'join'):d.length&&a.length?'replace':a.length?'insert':'delete';
+      const text=(ix,sec)=>ix.filter(k=>!sec.toks[k].brk).map((k,n)=>(n&&sec.toks[k].sp?' ':'')+sec.toks[k].t).join('');
+      const oldAt=d.length?loc(so,d[0]):(h.afterO>=0?'after '+loc(so,so.eff[h.afterO]):null),newAt=a.length?loc(sn,a[0]):(h.afterN>=0?'after '+loc(sn,sn.eff[h.afterN]):null);
+      const gap=(sec,ix)=>{const t=ix>=0?sec.toks[sec.eff[ix]]:null;if(t)(t.gaps||(t.gaps=[])).push(id);else(sec.gapsStart||(sec.gapsStart=[])).push(id);};
+      if(!d.length)gap(so,h.afterO);if(!a.length)gap(sn,h.afterN);
+      hunks.push({id,row:row.n,kind,oldAt,newAt,del:text(d,so),ins:text(a,sn)});row.hunks.push(id);h=null;
+    };
+    while(i<A.length||j<B.length){if(i<A.length&&map[i]<0){cur().del.push(i);i++;}else if(j<B.length&&!inB[j]){cur().ins.push(j);j++;}else{flush();lastO=i;lastN=j;i++;j++;}}flush();
+  };
+  const mkRow=(kind,so,sn,extra)=>{const r={n:rows.length,kind,old:so||null,new:sn||null,hunks:[],...extra};rows.push(r);return r;};let oi=0;
+  const emitOld=upto=>{for(;oi<upto;oi++){if(M.po[oi]<0)mkRow('removed',O[oi],null);else{const p=M.pairs.find(p=>p.i===oi&&p.kind==='moved');if(p)mkRow('stub',O[oi],null,{to:N[p.j]});}}};
+  N.forEach((sn,j)=>{
+    const p=byNew.get(j);if(!p){mkRow('added',null,sn);return;}if(p.kind!=='moved')emitOld(p.i);
+    const so=O[p.i],row=mkRow(p.kind==='moved'?'moved':'pair',so,sn,{sim:p.sim});row.renum=so.num!=null&&sn.num!=null&&so.num!==sn.num;row.replaced=p.kind==='replaced';diffPair(so,sn,row);if(p.kind!=='moved')oi=Math.max(oi,p.i+1);
+  });emitOld(O.length);
+  for(const r of rows)r.changed=r.kind==='added'||r.kind==='removed'||r.kind==='moved'||r.kind==='stub'||r.hunks.length>0||!!r.renum;
+  const count=k=>hunks.filter(h=>h.kind===k).length;
+  const stats={replace:count('replace'),insert:count('insert'),delete:count('delete'),split:count('split'),join:count('join'),added:rows.filter(r=>r.kind==='added').length,removed:rows.filter(r=>r.kind==='removed').length,moved:rows.filter(r=>r.kind==='moved').length,renumbered:rows.filter(r=>r.renum).length,unchanged:rows.filter(r=>!r.changed).length};
+  stats.total=stats.replace+stats.insert+stats.delete+stats.split+stats.join+stats.added+stats.removed+stats.moved;
+  return {rows,hunks,stats,notes,replace,extra:Math.max(ro?ro.other:0,rn?rn.other:0)};
+}
+const docIdOf=m=>m.docType==='amendment'?((m.running[0]||'The amendment')):(m.running[0]||'The bill');
+
+/* A floor amendment is typed without margin line numbers, so extractModel does not apply. Read it as plain text. */
+function extractPlain(pages){
+  const lines=[], ids=[];
+  for(const pg of pages){
+    const rows=[]; for(const c of pg.chars.slice().sort((a,b)=>a.top-b.top||a.x0-b.x0)){const r=rows[rows.length-1]; if(r&&Math.abs(c.top-r.top)<1)r.cs.push(c); else rows.push({top:c.top,cs:[c]});}
+    for(const r of rows){
+      const cs=r.cs.sort((a,b)=>a.x0-b.x0); let t='',px=null; for(const c of cs){if(px!==null&&c.x0-px>2&&c.text!==' '&&!t.endsWith(' '))t+=' ';t+=c.text;px=c.x1;}
+      t=t.trim(); if(!t)continue;
+      if(r.top<50||r.top>750){ids.push(t);continue;}
+      lines.push(t);
+    }
+  }
+  const plain=lines.join(' ').replace(/\s+/g,' ').trim();
+  if(!/Floor Amendment/i.test(plain)) throw new Error('No numbered text lines were found. This tool reads bills and amendments from the legislature’s drafting system.');
+  const hdr=ids.join(' '), id=(hdr.match(/FA\d+/)||[''])[0], bill=(plain.match(/Floor Amendment To\s+(LB\d+)/i)||hdr.match(/LB\d+/)||[''])[1]||(hdr.match(/LB\d+/)||[''])[0];
+  return {docType:'floor',running:[id,bill],front:[],paras:[],plain,layout:{},author:'',note:''};
+}
+
+/* ---------- amendments: apply their instructions to the text they amend ----------
+   Three kinds of amendment are understood:
+     replace  "1. Strike the original sections and insert the following new sections:"  (the amendment IS the new text; see replacementInfo)
+     instr    numbered instructions: "Strike section N." / "On page P, line L, after "x" insert "y"." / strike / strike and insert /
+              "strike beginning with "a" through "b""
+     floor    a floor amendment typed without margin numbers: "In AM2855, insert the following: a) Sec. 2, line 8 after "x" insert ..."
+              (it adds instructions to the amendment it names, so they are applied in that amendment's pass).
+   Page and line numbers in an instruction refer to the text being amended as it stands (the amendment as printed, or the bill), not to
+   the text after earlier instructions, so every instruction of one pass is located first and the edits are made afterwards. */
+const qnorm=s=>s.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/ /g,' ');
+const paraText=p=>p.runs.map(r=>r.t).join('');
+
+/* what an amendment document is, and which document it amends */
+function amendInfo(m){
+  const id=(m.running&&m.running[0])||'', ft=qnorm((m.front||[]).map(f=>f.t).join(' ')+' '+(m.plain||'').slice(0,300));
+  const tm=ft.match(/\((?:Floor )?Amendments?\s+to\s+(?:Standing Committee amendments?,?\s*)?(AM\d+|FA\d+)\)/i)||ft.match(/Amendments?\s+to\s+Standing Committee amendments?,?\s*(AM\d+)/i);
+  const info={id,target:tm?tm[1].toUpperCase():null,kind:'draft',ops:[],unsupported:[]};
+  if(m.docType==='floor'){
+    info.kind='floor';
+    const t=qnorm(m.plain), im=t.match(/In\s+(AM\d+|FA\d+)\s*,\s*insert the following:?\s*([\s\S]*)$/i);
+    if(im){info.target=im[1].toUpperCase(); parseFloorItems(im[2],info);} else info.unsupported.push(t.replace(/\s+/g,' ').slice(0,120));
+    return info;
+  }
+  if(m.docType!=='amendment') return info;
+  if(replacementInfo(m)){info.kind='replace';return info;}
+  info.kind='instr';
+  for(const p of m.paras){const t=qnorm(paraText(p)).replace(/\s+/g,' ').trim(); if(/^\d+\.\s/.test(t)) parseInstr(t.replace(/^\d+\.\s*/,''),info);}
+  return info;
+}
+const secList=txt=>{const out=[]; for(const part of txt.replace(/\band\b/gi,',').split(',')){const r=part.trim().match(/^(\d+)(?:\s*to\s*(\d+))?$/i); if(!r)return null; for(let n=+r[1];n<=+(r[2]||r[1]);n++)out.push(n);} return out;};
+function parseInstr(t,info){
+  let m=t.match(/^Strike\s+sections?\s+([\d,\s]+(?:(?:and|to)\s*\d+[\d,\s]*)*?)\.?$/i), ns=m&&secList(m[1].replace(/\s*\.$/,''));
+  if(ns){info.ops.push({op:'strikeSections',nums:ns,text:t});return;}
+  if(/^Renumber\s+the\s+remaining\s+sections(?:\s+and\s+correct\s+(?:the\s+)?(?:internal\s+)?(?:cross[- ]?)?references)?\s+accordingly\.?$/i.test(t)){info.ops.push({op:'renumber',text:t});return;}
+  m=t.match(/^On page (\d+),\s*lines?\s*(\d+)(?:\s*[-–]\s*(\d+))?(?:\s+through\s+page\s+(\d+),\s*line\s+(\d+))?,?\s*([\s\S]*)$/i);
+  if(m){
+    const loc={p1:+m[1],l1:+m[2],p2:m[4]?+m[4]:+m[1],l2:m[5]?+m[5]:(m[3]?+m[3]:+m[2])}, r=m[6].trim(); let x;
+    if((x=r.match(/^(after|before)\s+"([^"]+)"\s+insert\s+"([\s\S]*)"\.?$/i))) info.ops.push({op:'edit',how:x[1].toLowerCase(),loc,a:x[2],b:x[3],text:t});
+    else if((x=r.match(/^strike\s+"([^"]+)"\s+and\s+insert\s+"([\s\S]*)"\.?$/i))) info.ops.push({op:'edit',how:'replace',loc,a:x[1],b:x[2],text:t});
+    else if((x=r.match(/^strike\s+"([^"]+)"\.?$/i))) info.ops.push({op:'edit',how:'strike',loc,a:x[1],text:t});
+    else if((x=r.match(/^strike\s+beginning\s+with\s+"([^"]+)"\s+through\s+"([^"]+)"(?:\s+and\s+insert\s+"([\s\S]*)")?\.?$/i))) info.ops.push({op:'edit',how:'range',loc,a:x[1],a2:x[2],b:x[3]||'',text:t});
+    else info.unsupported.push(t);
+    return;
+  }
+  info.unsupported.push(t);
+}
+function parseFloorItems(body,info){
+  const parts=body.replace(/\s+/g,' ').split(/(?:^|[\s"])[a-z]\)\s+(?=Sec\.)/i).map(s=>s.trim()).filter(Boolean);
+  for(const it of parts){
+    const m=it.match(/^Sec\.\s*(\d+),\s*line\s*(\d+)\s+(after|before)\s+"([^"]+)"\s+insert\s+(?:the following:\s*)?"([\s\S]*)$/i);
+    if(!m){info.unsupported.push(it.slice(0,120));continue;}
+    const b=m[5].replace(/[".\s]+$/,'');          /* closing quotes of the item (and of the whole amendment) */
+    info.ops.push({op:'edit',how:m[3].toLowerCase(),loc:{sec:+m[1],l1:+m[2]},a:m[4],b,text:`Sec. ${m[1]}, line ${m[2]} ${m[3]} “${m[4]}” insert “${b}”`});
+  }
+}
+
+/* character range of every numbered line: global line -> {para,s,e}; plus (page,line) -> global line */
+function lineMap(m){
+  const lines=[]; m.paras.forEach((p,pi)=>{
+    let off=0; for(const L of wrapPara(p)){
+      let s=null,e=off; for(const tk of L.toks){off+=tk.gap.length; if(s===null)s=off; off+=tk.cells.length; e=off;}
+      lines.push({para:pi,s:s===null?off:s,e});
+    }});
+  const at=new Map(); let g=0; for(const pg of layout(m)) for(const L of pg.lines){at.set(pg.n+':'+L.num,g);g++;}
+  return {lines,at};
+}
+const reOf=a=>new RegExp(qnorm(a).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,' {1,2}'),'g');
+function findAll(text,a,s,e){                             /* every occurrence of a that starts in [s,e) */
+  const re=reOf(a), out=[]; let x; while((x=re.exec(text))){ if(x.index>=s&&x.index<e) out.push({start:x.index,end:x.index+x[0].length}); if(x.index>=e)break; re.lastIndex=x.index+1; }
+  return out;
+}
+const findIn=(text,a,s,e)=>findAll(text,a,s,e)[0]||null;
+/* edit one paragraph's runs: replace [start,end) with text (new text is underlined) */
+function spliceRuns(p,start,end,ins){
+  const out=[]; let pos=0, placed=false;
+  const put=(t,r)=>{if(t)out.push({t,b:!!r.b,u:!!r.u,s:!!r.s,r:!!r.r});};
+  const mk=()=>{if(!placed&&ins){out.push({t:ins,b:false,u:true,s:false,r:false});} placed=true;};
+  for(const r of p.runs){
+    const a=pos,b=pos+r.t.length; pos=b;
+    if(b<=start){put(r.t,r);continue;} if(a>=end&&placed){put(r.t,r);continue;}
+    if(a<start)put(r.t.slice(0,start-a),r);
+    mk();
+    if(b>end)put(r.t.slice(end-a),r);
+  }
+  mk();
+  const m=[]; for(const r of out){const l=m[m.length-1]; if(l&&l.b===r.b&&l.u===r.u&&l.s===r.s&&l.r===r.r)l.t+=r.t; else m.push(r);} p.runs=m;
+}
+
+/* apply a list of ops to model P (not changed); returns {model,applied,failed} */
+function applyOps(P,ops){
+  const LM=lineMap(P), texts=P.paras.map(paraText), applied=[], failed=[], edits=[], drop=new Set();
+  const secAt=[]; let cur=null; P.paras.forEach((p,i)=>{const h=i&&qnorm(texts[i]).trim().match(HEAD); if(h)cur=+h[1]; secAt.push(cur);});
+  let renumber=null;
+  for(const o of ops){
+    if(o.op==='renumber'){renumber=o;continue;}
+    if(o.op==='strikeSections'){
+      const have=new Set(secAt.filter(x=>x!=null)), miss=o.nums.filter(n=>!have.has(n));
+      if(miss.length){failed.push({text:o.text,why:`section${miss.length===1?'':'s'} ${miss.join(', ')} not found`});continue;}
+      P.paras.forEach((p,i)=>{if(i&&secAt[i]!=null&&o.nums.includes(secAt[i]))drop.add(i);}); applied.push(o.text); continue;
+    }
+    /* locate the lines */
+    let region=null, note='';
+    if(o.loc.sec!=null){                                    /* "Sec. 2, line 8": line 8 of the page where Section 2 is */
+      const cand=[]; for(let g=0;g<LM.lines.length;g++){const L=LM.lines[g]; if(secAt[L.para]===o.loc.sec){const fs=findAll(texts[L.para],o.a,L.s,L.e); if(fs.length)cand.push({g,para:L.para,f:fs[0],all:fs.length});}}
+      const pl=[...LM.at.entries()]; const lineOf=g=>{const k=pl.find(([,v])=>v===g); return k?+k[0].split(':')[1]:-1;};
+      const onLine=cand.filter(c=>lineOf(c.g)===o.loc.l1);
+      if(onLine.length&&onLine[0].all>1){failed.push({text:o.text,why:`\u201c${o.a}\u201d appears ${onLine[0].all} times on line ${o.loc.l1}, so the instruction does not say which`});continue;}
+      let hit=onLine[0]; if(!hit&&cand.length===1){hit=cand[0];note=` (found on line ${lineOf(hit.g)}, not line ${o.loc.l1})`;}
+      if(!hit){failed.push({text:o.text,why:cand.length?`“${o.a}” is in section ${o.loc.sec} more than once and not on line ${o.loc.l1}`:`“${o.a}” not found in section ${o.loc.sec}`});continue;}
+      region={para:hit.para,f:hit.f};
+    }else{
+      let g1=LM.at.get(o.loc.p1+':'+o.loc.l1), g2=LM.at.get(o.loc.p2+':'+o.loc.l2);
+      if(g1==null||g2==null){failed.push({text:o.text,why:`page ${o.loc.p1}, line ${o.loc.l1} does not exist in the text`});continue;}
+      const hits=[]; for(let g=g1;g<=g2;g++){const L=LM.lines[g]; for(const f of findAll(texts[L.para],o.a,L.s,L.e)) hits.push({para:L.para,f});}
+      if(hits.length>1){failed.push({text:o.text,why:`\u201c${o.a}\u201d appears ${hits.length} times on page ${o.loc.p1}, line ${o.loc.l1}${g2>g1?' to '+o.loc.l2:''}, so the instruction does not say which`});continue;}
+      if(hits.length) region=hits[0];
+      if(!region){failed.push({text:o.text,why:`“${o.a}” not found on page ${o.loc.p1}, line ${o.loc.l1}${g2>g1?' to '+o.loc.l2:''}`});continue;}
+    }
+    const T=texts[region.para], {start,end}=region.f; let e;
+    const pn=/[,;:.)]/;
+    if(o.how==='after'){const sp=(T[end-1]===' '||pn.test(o.b[0]))?'':' ', tail=(end<T.length&&!/[\s,;:.)]/.test(T[end]))?' ':''; e={para:region.para,start:end,end,ins:sp+o.b+tail};}
+    else if(o.how==='before'){const lead=(start>0&&!/[\s(]/.test(T[start-1]))?' ':''; e={para:region.para,start,end:start,ins:lead+o.b+' '};}
+    else if(o.how==='replace') e={para:region.para,start,end,ins:o.b};
+    else if(o.how==='strike') e={para:region.para,start,end,ins:'',clean:true};
+    else{   /* range */
+      const re=reOf(o.a2); re.lastIndex=start; let x; while((x=re.exec(T))&&x.index<end)re.lastIndex=x.index+1;
+      const r2=reOf(o.a2); r2.lastIndex=start; const y=r2.exec(T);
+      if(!y){failed.push({text:o.text,why:`“${o.a2}” not found after “${o.a}” in the same paragraph`});continue;}
+      e={para:region.para,start,end:y.index+y[0].length,ins:o.b,clean:!o.b};
+    }
+    edits.push(e); applied.push(o.text+note);
+  }
+  /* overlapping edits in one paragraph are a conflict */
+  edits.sort((a,b)=>a.para-b.para||b.start-a.start);
+  for(let i=1;i<edits.length;i++) if(edits[i].para===edits[i-1].para&&edits[i].end>edits[i-1].start){failed.push({text:'two instructions change the same words',why:'they overlap'});edits.splice(i,1);i--;}
+  const paras=P.paras.map(p=>({style:p.style,runs:p.runs.map(r=>({...r}))}));
+  for(const e of edits){
+    spliceRuns(paras[e.para],e.start,e.end,e.ins);
+    if(e.clean){const p=paras[e.para]; const t=paraText(p).replace(/ {2,}(?! )/g,m=>m).replace(/(?<=[^.]) {2,}/g,' ').replace(/ +([,;:.])/g,'$1'); if(t!==paraText(p)) p.runs=[{t,b:false,u:false,s:false,r:false}];}
+  }
+  let out=paras.filter((p,i)=>!drop.has(i));
+  if(renumber){out=renumberSections(out); applied.push(renumber.text.replace(/\.$/,''));}
+  return {model:{...P,paras:out},applied,failed};
+}
+
+/* ---------- a stack of amendments, applied in order to the Original ----------
+   docs: [{model,name}]. Replacement amendments become the current text; instruction and floor amendments edit it. */
+function applyStack(base,docs){
+  const infos=docs.map(d=>({d,i:amendInfo(d.model)})), ids=new Set(infos.map(x=>x.i.id)), steps=[], warns=[], failed=[], unsupported=[], mismatch=[];
+  /* order: an amendment comes after the one it amends */
+  const left=infos.slice(), ordered=[];
+  while(left.length){
+    const k=left.findIndex(x=>!x.i.target||!left.some(y=>y!==x&&y.i.id===x.i.target)); const x=left.splice(k<0?0:k,1)[0]; ordered.push(x);
+  }
+  let cur=base, curId=(base.running&&base.running[0])||'';
+  for(let k=0;k<ordered.length;k++){
+    const {d,i}=ordered[k];
+    if(i.kind==='replace'){cur=d.model; curId=i.id; steps.push({id:i.id,desc:['replaces the text with its own ('+i.id+')']});continue;}
+    if(i.kind==='draft'){warns.push(`${i.id||d.name} is not an amendment this tool can apply.`);continue;}
+    /* one pass: this amendment's instructions and those of floor amendments that amend it */
+    const group=[{d,i}]; for(let j=k+1;j<ordered.length;j++) if(ordered[j].i.kind==='floor'&&ordered[j].i.target===i.id){group.push(ordered.splice(j,1)[0]);j--;}
+    if(i.target&&curId&&i.target!==curId&&!/^LB\d+$/.test(i.target)) mismatch.push({id:i.id,target:i.target,cur:curId});
+    const ops=group.flatMap(g=>g.i.ops), un=group.flatMap(g=>g.i.unsupported.map(t=>({id:g.i.id,text:t})));
+    const r=applyOps(cur,ops); cur=r.model;
+    steps.push({id:group.map(g=>g.i.id).join(' + '),desc:r.applied});
+    r.failed.forEach(f=>failed.push({id:i.id,...f})); un.forEach(u=>unsupported.push(u));
+  }
+  return {model:cur,steps,warns,failed,unsupported,mismatch,changed:cur!==base};
+}
+
+/* ---------- what to compare ----------
+   O: the model in the Original slot; Ns: the models in the Revised slot (one or several).
+   One bill or amendment against another is compared as two drafts. Otherwise the Revised files are amendments and are applied, in the
+   order they amend each other, to the Original; the result is compared with the Original.
+   Returns {mode,old,new,notes,warns,block}. */
+const modelId=m=>(m.running&&m.running[0])||'';
+const modelOf=m=>(m.docType==='amendment'||m.docType==='floor')?(m.running&&m.running[1])||'':modelId(m);
+const clip=(t,n)=>t.length>n?t.slice(0,n-1)+'\u2026':t;
+function planCompare(O,Ns){
+  const plan={mode:'drafts',old:O,new:Ns[0],notes:[],warns:[],block:null};
+  const kinds=Ns.map(m=>amendInfo(m).kind);
+  if(Ns.length===1&&(kinds[0]==='draft'||kinds[0]==='replace'||modelId(Ns[0])===modelId(O))) return plan;
+  plan.mode='stack';
+  const st=applyStack(O,Ns.map(m=>({model:m,name:modelId(m)})));
+  if(st.mismatch.length){
+    const x=st.mismatch[0]; plan.block=`${x.id} amends ${x.target}, but the text it would be applied to here is ${x.cur||'the Original'}. Add ${x.target} (and any amendment between them) too: put the text being amended in Original and the amendments in Revised.`;
+    return plan;
+  }
+  if(!st.changed){
+    const why=[...st.failed.map(f=>`\u201c${clip(f.text,80)}\u201d (${f.why})`),...st.unsupported.map(u=>`\u201c${clip(u.text,80)}\u201d (not understood)`)];
+    plan.block='None of the amendment instructions could be applied to the Original'+(why.length?': '+why.join('; ')+'.':'.')+' Only instructions of the form strike / insert / strike and insert after or before quoted words at a page and line, and \u201cStrike section N\u201d, are applied so far.'; return plan;
+  }
+  plan.new=st.model;
+  plan.notes.push('The Revised side is the Original with these applied, in order: '+st.steps.map(s=>`${s.id} (${s.desc.length===1&&/^replaces/.test(s.desc[0])?'replaces the text':s.desc.length+' instruction'+(s.desc.length===1?'':'s')})`).join('; ')+'. Page and line numbers on the Revised side are rebuilt as if the amendments were adopted; sections are not renumbered.');
+  for(const f of st.failed) plan.warns.push(`Not applied: \u201c${clip(f.text,100)}\u201d (${f.why}).`);
+  for(const u of st.unsupported) plan.warns.push(`Not applied, instruction not understood${u.id?' in '+u.id:''}: \u201c${clip(u.text,100)}\u201d.`);
+  for(const w of st.warns) plan.warns.push(w);
+  return plan;
+}
+
+/* "Renumber the remaining sections accordingly": the headings Section 1., Sec. 2., ... become 1, 2, 3 ... in order, and a reference to
+   "section(s) N ... of this act" follows the section it pointed to. Text outside the numbers keeps its formatting. */
+function setRange(p,start,end,txt){
+  let pos=0,done=false;
+  for(const r of p.runs){const a=pos,b=pos+r.t.length; pos=b; if(b<=start||a>=end)continue;
+    const from=Math.max(start,a)-a, to=Math.min(end,b)-a;
+    r.t=r.t.slice(0,from)+(done?'':txt)+r.t.slice(to); done=true;}
+}
+function renumberSections(paras){
+  const text=p=>paraText(p).replace(/\u00a0/g,' '), map=new Map(), P=paras.map(p=>({style:p.style,runs:p.runs.map(r=>({...r}))}));
+  let n=0; const heads=[];
+  P.forEach((p,i)=>{const h=i&&text(p).match(/^(\s*(?:Section|Sec\.)\s*)(\d+)(?=\.)/); if(h){n++; heads.push({p,i,off:h[1].length,len:h[2].length,old:+h[2],nw:n}); if(!map.has(+h[2]))map.set(+h[2],n);}});
+  const refRe=/\b(sections?\s+)([\d,\s]+(?:(?:and|to|or|through)\s*\d+[\d,\s]*)*?)(\s+of\s+this\s+act)/gi;
+  P.forEach(p=>{
+    const t=text(p), edits=[]; let m;
+    while((m=refRe.exec(t))){const base=m.index+m[1].length; const re=/\d+/g; let d; while((d=re.exec(m[2]))){const v=map.get(+d[0]); if(v!=null&&v!==+d[0])edits.push({s:base+d.index,e:base+d.index+d[0].length,t:String(v)});}}
+    for(const h of heads) if(h.p===p&&h.old!==h.nw) edits.push({s:h.off,e:h.off+h.len,t:String(h.nw)});
+    edits.sort((x,y)=>y.s-x.s); for(const e of edits) setRange(p,e.s,e.e,e.t);
+  });
+  return P;
+}
+
+/* ---------- page: two PDF slots, side-by-side view, change list ---------- */
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;};
+const APP_VERSION='dev';
+const docs={old:null,news:[]};            /* {name,size,model,pages,warns[],lay} ; the Revised slot holds one or several files */
+let result=null;
+
+const nums=pages=>pages.map(pg=>new Set(pg.chars.filter(x=>x.x1<=90&&x.top>=55&&x.top<=750&&/\d/.test(x.text)).map(x=>Math.round(x.top))).size);
+const docId=m=>(m.docType==='amendment'||m.docType==='floor')?((m.running[0]||'Amendment')+(m.running[1]?' to '+m.running[1]:'')):(m.running[0]||'Document');
+const TYPE={bill:'Bill',amendment:'Amendment',floor:'Floor amendment',other:'Document'};
+
+async function readFile(file){
+  const u8=new Uint8Array(await file.arrayBuffer()), pages=await PDFR.readAll(u8), warns=[]; let model, lay=[];
+  try{ model=extractModel(pages); }catch(e){ model=extractPlain(pages); }      /* a floor amendment has no margin numbers */
+  if(model.docType!=='floor'){
+    lay=layout(model).map(p=>p.lines.length); const src=nums(pages);
+    if(lay.length!==src.length||lay.some((n,i)=>n!==src[i])) warns.push(`Rebuilt pagination (${lay.join(', ')} lines per page) differs from the PDF (${src.join(', ')}), so page and line numbers may be off.`);
+    if(model.docType==='other') warns.push('This does not look like a bill or an amendment from the drafting system.');
+  }
+  return {name:file.name,size:file.size,model,pages,warns,lay};
+}
+async function addDocs(which,files){
+  const slot=$('slot_'+which), info=slot.querySelector('.info'), list=files.filter(f=>f);
+  if(!list.length) return; info.textContent='Reading…'; info.className='info'; const errs=[];
+  for(const f of (which==='old'?list.slice(0,1):list)){
+    try{ const d=await readFile(f); if(which==='old')docs.old=d; else{ docs.news=docs.news.filter(x=>!(x.name===d.name&&x.size===d.size)); docs.news.push(d); } }
+    catch(e){ errs.push(`${f.name}: ${e&&e.message||e}`); }
+  }
+  refresh(); if(errs.length){info.className='info err'; info.textContent='Could not read: '+errs.join(' ');}
+}
+function removeDoc(which,d){ if(which==='old')docs.old=null; else docs.news=docs.news.filter(x=>x!==d); refresh(); }
+function swap(){ if(docs.news.length>1)return; const o=docs.old, n=docs.news[0]||null; docs.old=n; docs.news=o?[o]:[]; refresh(); }
+
+function slotInfo(which){
+  const slot=$('slot_'+which), info=slot.querySelector('.info'), list=which==='old'?(docs.old?[docs.old]:[]):docs.news;
+  slot.classList.toggle('filled',list.length>0);
+  if(!list.length){ if(!info.classList.contains('err')){info.textContent='';} return; }
+  info.className='info'; info.textContent='';
+  for(const d of list){
+    const box=el('div','doc'); box.appendChild(el('div','dname',docId(d.model)));
+    const pgs=d.model.docType==='floor'?d.pages.length:d.lay.length;
+    box.appendChild(el('div','dmeta',`${TYPE[d.model.docType]} · ${pgs} page${pgs===1?'':'s'}${d.model.docType==='floor'?'':` · ${d.lay[0]} numbered line${d.lay[0]===1?'':'s'} on page 1`} · ${d.name}`));
+    const x=el('button','link','Remove'); x.onclick=()=>removeDoc(which,d); box.appendChild(x); info.appendChild(box);
+  }
+}
+
+
+function fmtRange(a,b){
+  if(!a) return '';
+  if(a.page===b.page) return a.line===b.line?`Page ${a.page}, Line ${a.line}`:`Page ${a.page}, Lines ${a.line}-${b.line}`;
+  return `Page ${a.page}, Line ${a.line} through Page ${b.page}, Line ${b.line}`;
+}
+
+/* one section as paragraphs, with the differences marked */
+/* Which tokens to show when a changed section is long: each change with the sentence before it and the one after it (at most CTX words
+   either side). Returns null when the whole section should be shown. */
+const CTX=40;
+function keepSet(sec){
+  const T=sec.toks, n=T.length; if(n<=90) return null;
+  const sid=new Int32Array(n); let s=0, cut=false;                 /* sentence number of each token, with no gaps in the numbering */
+  for(let i=0;i<n;i++){const t=T[i]; if(i&&(cut||t.brk||t.para!==T[i-1].para)){s++;} cut=(t.t==='.'&&!t.brk); sid[i]=s;}
+  const first=new Map(), last=new Map(); for(let i=0;i<n;i++){if(!first.has(sid[i]))first.set(sid[i],i); last.set(sid[i],i);}
+  const keep=new Uint8Array(n); let any=false;
+  const mk=(i)=>{const lo=Math.max(i-CTX,first.get(Math.max(sid[i]-1,0))), hi=Math.min(i+CTX,last.get(Math.min(sid[i]+1,s))); for(let k=lo;k<=hi;k++)keep[k]=1; any=true;};
+  for(let i=0;i<n;i++) if(T[i].head)keep[i]=1;
+  for(let i=0;i<n;i++) if((T[i].st&&T[i].h!=null)||T[i].gaps) mk(i);
+  if(sec.gapsStart) mk(0);
+  if(!any) return null;
+  let kept=0; for(let i=0;i<n;i++) kept+=keep[i]; return kept>0.75*n?null:keep;
+}
+function renderSec(sec,side,full,more){
+  const keep=full?null:keepSet(sec), frag=document.createDocumentFragment(); let p=null, para=-1, mark=null, markH=null, skipped=0, lastSkipEl=null;
+  const ell=n=>{const b=el('button','more','\u2026 '+n+' more word'+(n===1?'':'s')+' \u2026'); b.title='Show the whole section'; b.onclick=more; return b;};
+  const gapEls=ids=>ids.forEach(id=>{const g=el('span','gap '+(side==='old'?'ins':'del'));g.dataset.h=id;g.title=side==='old'?'Text was added here':'Text was removed here';p.appendChild(g);});
+  const flushSkip=()=>{ if(skipped&&lastSkipEl){lastSkipEl.replaceWith(ell(skipped));} skipped=0; lastSkipEl=null; };
+  for(let ti=0;ti<sec.toks.length;ti++){
+    const t=sec.toks[ti];
+    if(keep&&!keep[ti]){
+      if(!t.brk) skipped++;
+      if(!lastSkipEl){ if(!p||t.para!==para){para=t.para;p=el('p');frag.appendChild(p);} lastSkipEl=el('span'); p.appendChild(lastSkipEl); mark=null; markH=null; }
+      continue;
+    }
+    if(lastSkipEl) flushSkip();
+    if(t.para!==para){para=t.para;p=el('p');frag.appendChild(p);mark=null;markH=null; if(para===0&&sec.gapsStart)gapEls(sec.gapsStart);}
+    if(t.brk){
+      if(t.st){const b=el('span','pil '+t.st,PIL);b.dataset.h=t.h;b.title=t.st==='ins'?'A paragraph begins here; in the other draft the text runs on':'A paragraph begins here; in the other draft the text runs on';p.insertBefore(b,p.firstChild);}
+      continue;
+    }
+    const inH=t.st&&t.h!=null;
+    const node=el('span',[t.b&&'b',t.u&&'u',t.s&&'src'].filter(Boolean).join(' '),t.t); if(t.s)node.title='Struck through in this draft';
+    const space=t.sp&&p.lastChild?' ':'';
+    if(inH){
+      if(mark&&markH===t.h){mark.appendChild(document.createTextNode(space));mark.appendChild(node);}
+      else{if(space)p.appendChild(document.createTextNode(space)); mark=el('mark',t.st);mark.dataset.h=t.h;mark.appendChild(node);p.appendChild(mark);markH=t.h;}
+    }else{
+      mark=null;markH=null; if(space)p.appendChild(document.createTextNode(space)); p.appendChild(node);
+    }
+    if(t.gaps){mark=null;markH=null;gapEls(t.gaps);}
+  }
+  flushSkip();
+  return frag;
+}
+function cell(side,sec,row,full,more){
+  const c=el('div','cell '+side), h=el('div','chead');
+  if(!sec){c.classList.add('empty'); c.appendChild(el('div','ph',side==='old'?'Not in the original':'Not in the revised draft')); return c;}
+  h.appendChild(el('span','ctitle',sec.label));
+  const rng=fmtRange(sec.firstLoc,sec.lastLoc); if(rng)h.appendChild(el('span','cloc',rng));
+  if(side==='new'&&row.renum)h.appendChild(el('span','badge ren','renumbered from '+row.old.label.replace(/\s*$/,'')));
+  if(side==='new'&&row.kind==='moved')h.appendChild(el('span','badge mov','moved (was '+row.old.label+')'));
+  if(side==='new'&&row.replaced)h.appendChild(el('span','badge rep','rewritten'));
+  if(side==='new'&&row.kind==='added')h.appendChild(el('span','badge add','new section'));
+  if(side==='old'&&row.kind==='removed')h.appendChild(el('span','badge del','removed'));
+  c.appendChild(h); const b=el('div','body'); b.appendChild(renderSec(sec,side,full,more)); c.appendChild(b); return c;
+}
+function renderRows(){
+  const box=$('rows'); box.textContent='';
+  for(const r of result.rows){
+    const sec=r.new||r.old, name=sec.label;
+    const row=el('section','row '+r.kind+(r.changed?' changed':' same')); row.id='row'+r.n; row.dataset.row=r.n;
+    if(r.kind==='stub'){
+      row.appendChild(el('div','stubline',`${r.old.label} moved: it is now ${r.to.label}`)); box.appendChild(row); continue;
+    }
+    if(!r.changed){
+      const b=el('button','unch'); b.appendChild(el('span','caret','▸'));
+      b.appendChild(el('span','ctitle',name)); b.appendChild(el('span','cloc','unchanged · '+(fmtRange(r.new.firstLoc,r.new.lastLoc)||'cover page')));
+      b.onclick=()=>row.classList.toggle('open'); row.appendChild(b);
+    }
+    const grid=el('div','grid'); row.appendChild(grid);
+    const build=full=>{grid.textContent=''; const whole=full||$('fullText').checked||!r.changed||r.kind==='added'||r.kind==='removed', more=()=>build(true);
+      grid.appendChild(cell('old',r.old,r,whole,more)); grid.appendChild(cell('new',r.new,r,whole,more));};
+    build(false);
+    box.appendChild(row);
+  }
+}
+
+/* changes: the list on the right, and the order used by Next / Previous */
+const KIND={replace:'Replaced',insert:'Inserted',delete:'Deleted',split:'Paragraph split',join:'Paragraphs joined'};
+let items=[], cur=-1;
+function trunc(s,n){return s.length>n?s.slice(0,n-1)+'…':s;}
+function buildItems(){
+  items=[]; const list=$('chgList'); list.textContent='';
+  const byRow=new Map(result.rows.map(r=>[r.n,[]])); for(const h of result.hunks)byRow.get(h.row).push(h);
+  const add=(row,cls,label,detail,target)=>{
+    const b=el('button','chg '+cls); b.appendChild(el('span','ck',label)); if(detail)b.appendChild(el('span','cd',detail));
+    const k=items.length; b.onclick=()=>go(k); b.dataset.k=k; list.appendChild(b); items.push({target,btn:b});
+  };
+  let ren=[]; 
+  for(const r of result.rows){
+    if(!r.changed)continue; const name=(r.new||r.old).label;
+    if(r.kind==='added'){add(r,'add','Section added',name,{row:r.n});continue;}
+    if(r.kind==='removed'){add(r,'del','Section removed',name,{row:r.n});continue;}
+    if(r.kind==='stub')continue;
+    if(r.kind==='moved')add(r,'mov','Section moved',`${r.old.label} is now ${r.new.label}`,{row:r.n});
+    if(r.renum)ren.push(r);
+    for(const h of byRow.get(r.n)){
+      const where=h.oldAt||h.newAt||'', both=h.oldAt&&h.newAt&&h.oldAt!==h.newAt?`Old: ${h.oldAt} · New: ${h.newAt}`:where;
+      const det=h.kind==='replace'?`“${trunc(h.del,60)}” → “${trunc(h.ins,60)}”`:h.kind==='insert'?`+ “${trunc(h.ins,80)}”`:h.kind==='delete'?`− “${trunc(h.del,80)}”`:'';
+      const b=el('button','chg '+h.kind); b.appendChild(el('span','ck',KIND[h.kind]+' · '+name));
+      if(det)b.appendChild(el('span','cd',det)); b.appendChild(el('span','cw',both));
+      const k=items.length; b.onclick=()=>go(k); list.appendChild(b); items.push({target:{h:h.id},btn:b});
+    }
+  }
+  if(ren.length){
+    const b=el('button','chg ren'); b.appendChild(el('span','ck','Renumbered sections ('+ren.length+')'));
+    b.appendChild(el('span','cd',ren.map(r=>r.old.label.replace(/\.$/,'').replace(/^Section/,'Sec.')+' → '+r.new.label.replace(/\.$/,'').replace(/^Section/,'Sec.')).join(', ')));
+    const k=items.length; b.onclick=()=>go(k); list.appendChild(b); items.push({target:{row:ren[0].n},btn:b});
+  }
+  if(!items.length)list.appendChild(el('p','none','No differences found.'));
+}
+function targetEl(t){
+  if(t.h!=null)return document.querySelector(`#rows .cell.new [data-h="${t.h}"]`)||document.querySelector(`#rows [data-h="${t.h}"]`);
+  return document.getElementById('row'+t.row);
+}
+function go(k){
+  if(!items.length)return; cur=(k+items.length)%items.length;
+  items.forEach((it,i)=>it.btn.classList.toggle('cur',i===cur));
+  const e=targetEl(items[cur].target); if(!e)return;
+  e.scrollIntoView({block:'center',behavior:'smooth'});
+  document.querySelectorAll('.flash').forEach(x=>x.classList.remove('flash'));
+  const t=items[cur].target; const els=t.h!=null?document.querySelectorAll(`#rows [data-h="${t.h}"]`):[e];
+  els.forEach(x=>{x.classList.remove('flash');void x.offsetWidth;x.classList.add('flash');});
+  items[cur].btn.scrollIntoView({block:'nearest'});
+}
+
+function stat(label,n,cls){const s=el('span','stat '+cls); s.appendChild(el('b',null,String(n))); s.appendChild(document.createTextNode(' '+label)); return s;}
+function renderStats(){
+  const s=result.stats, b=$('stats'); b.textContent='';
+  const t=s.total+s.renumbered; 
+  b.appendChild(el('span','total',t?`${s.total} change${s.total===1?'':'s'}`:'No differences'));
+  for(const [k,l,c] of [['replace','replaced','rep'],['insert','inserted','ins'],['delete','deleted','del'],['added','section added|sections added','ins'],['removed','section removed|sections removed','del'],['moved','section moved|sections moved','mov'],['renumbered','section renumbered|sections renumbered','ren'],['split','paragraph split|paragraph splits','mov'],['join','paragraph join|paragraph joins','mov']])
+    if(s[k])b.appendChild(stat(l.includes('|')?l.split('|')[s[k]===1?0:1]:l,s[k],c));
+}
+
+/* A bill and an amendment that does not replace the bill's text cannot be compared as two drafts: its few words would be set against the whole bill. */
+function blockReason(O,N){
+  const mixed=O.docType!==N.docType&&O.docType!=='other'&&N.docType!=='other';
+  if(!mixed||replacementInfo(O)||replacementInfo(N)) return null;
+  const am=O.docType==='amendment'?O:N, bill=O.docType==='amendment'?N:O;
+  return `${docId(am)} does not replace the text of ${docId(bill)}. Put the text being amended in Original and the amendment in Revised, and it will be applied; the other way round cannot be compared.`;
+}
+function warnings(plan){
+  const w=[], O=docs.old, N=docs.news;
+  if(typeof DecompressionStream==='undefined'||typeof Blob==='undefined'||!Blob.prototype.stream) w.push('This browser is too old to read the PDFs here. Use a current Chrome, Edge or Firefox, or Safari 16.4 or later.');
+  for(const [k,d] of [['Original',O],...N.map(d=>['Revised',d])]) if(d) for(const x of d.warns) w.push(`${k}: ${x}`);
+  if(O&&N.length){
+    const key=m=>modelOf(m);
+    for(const d of N) if(key(O.model)&&key(d.model)&&key(O.model)!==key(d.model)) w.push(`${docId(d.model)} and ${docId(O.model)} look like different documents (${key(d.model)} and ${key(O.model)}).`);
+    if(N.length===1&&O.name===N[0].name&&O.size===N[0].size) w.push('Both slots hold the same file.');
+    if(plan&&plan.mode==='drafts'&&O.model.docType==='amendment'&&N[0].model.docType==='bill'&&replacementInfo(O.model)) w.push('The amendment is in the Original (old) slot and the bill in the Revised (new) slot, so the result reads backwards. Use Swap to put the bill first.');
+    if(plan) for(const x of plan.warns) w.push(x);
+  }
+  if(result&&result.extra) w.push(`The amendment has ${result.extra} other numbered instruction${result.extra===1?'':'s'} besides the replacement text; they are not applied.`);
+  const b=$('warn'); b.textContent=''; b.hidden=!w.length; w.forEach(x=>b.appendChild(el('p',null,x)));
+}
+
+function refresh(){
+  slotInfo('old'); slotInfo('new');
+  const ready=docs.old&&docs.news.length;
+  $('swap').disabled=!(docs.old||docs.news.length)||docs.news.length>1; $('work').hidden=!ready; $('bar').hidden=!ready; $('hint').hidden=!!ready;
+  if(!ready){result=null; warnings(null); $('note').hidden=true;
+    $('hint').textContent=(!docs.old&&!docs.news.length)?'Add a file to each box to compare.':`Add the ${docs.old?'revised (new)':'original (old)'} ${docs.old?'draft or amendment(s)':'draft'} to compare.`;
+    return;}
+  const blocked=m=>{result=null; warnings(null); $('note').hidden=true; $('work').hidden=true; $('bar').hidden=true; $('hint').hidden=false; $('hint').textContent=m;};
+  let plan;
+  try{
+    plan=planCompare(docs.old.model,docs.news.map(d=>d.model));
+    if(!plan.block&&plan.mode==='drafts') plan.block=blockReason(plan.old,plan.new);
+    if(plan.block){blocked(plan.block);return;}
+    const skipStd=$('stdSkip').checked; result=compareDocs(plan.old,plan.new,{skipStd}); result.notes=plan.mode==='stack'?plan.notes:result.notes;
+    if(skipStd&&!result.replace&&[plan.old,plan.new].some(m=>m.docType==='bill')) result.notes.push('Not compared, as standard language: the cover page, the summary (\u201cA BILL FOR AN ACT \u2026\u201d) and the enacting clause (\u201cBe it enacted \u2026\u201d).');
+  }
+  catch(e){ $('warn').hidden=false; $('warn').appendChild(el('p',null,'The comparison failed: '+(e&&e.message||e))); $('work').hidden=true; $('bar').hidden=true; return; }
+  warnings(plan); const nb=$('note'); nb.textContent=''; nb.hidden=!result.notes.length; result.notes.forEach(x=>nb.appendChild(el('p',null,x)));
+  if(!refresh.shown){refresh.shown=true;$('help').open=false;}
+  renderStats(); renderRows(); buildItems(); cur=-1; window.scrollTo(0,0);
+  window.__result=result;
+}
+
+function wire(){
+  for(const which of ['old','new']){
+    const slot=$('slot_'+which), inp=slot.querySelector('input');
+    slot.querySelector('.pick').onclick=()=>inp.click();
+    inp.onchange=()=>{addDocs(which,[...inp.files]); inp.value='';};
+    slot.addEventListener('dragover',e=>{e.preventDefault();slot.classList.add('over');});
+    slot.addEventListener('dragleave',()=>slot.classList.remove('over'));
+    slot.addEventListener('drop',e=>{e.preventDefault();slot.classList.remove('over');addDocs(which,[...e.dataTransfer.files]);});
+  }
+  addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>e.preventDefault());
+  $('swap').onclick=swap;
+  $('stdSkip').onchange=refresh;
+  $('fullText').onchange=()=>{if(result){renderRows();buildItems();}};
+  $('showAll').onchange=e=>$('rows').classList.toggle('all-open',e.target.checked);
+  $('prev').onclick=()=>go(cur<0?items.length-1:cur-1); $('next').onclick=()=>go(cur+1);
+  addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,button,select,textarea')&&e.key!=='j'&&e.key!=='k')return; if(e.metaKey||e.ctrlKey||e.altKey)return; if(e.key==='j')go(cur+1); else if(e.key==='k')go(cur<0?items.length-1:cur-1);});
+  document.addEventListener('mouseover',e=>{const m=e.target.closest&&e.target.closest('[data-h]'); document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot')); if(m)document.querySelectorAll(`[data-h="${m.dataset.h}"]`).forEach(x=>x.classList.add('hot'));});
+  $('ver').textContent=APP_VERSION==='dev'?'':' · version '+APP_VERSION;
+  refresh();
+}
+wire();
+window.__bc={docs,addDocs,compareDocs,planCompare,swap,refresh};
+</script>
+<script>
+/* Cameron's Toolkit shared header (back link, Night/Day Mode, paw print) and confirmation pop-up. */
+(function () {
+  var root = document.documentElement, own = document.getElementById("theme");
+  var host = document.querySelector(".app") || document.querySelector("main");
+  var bar = document.createElement("div");
+  bar.className = "tk-bar";
+  var home = document.createElement("a");
+  home.href = "../";
+  home.textContent = "\u2190 Cameron's Toolkit";
+  bar.appendChild(home);
+  if (own) bar.appendChild(own); // a page with its own theme button keeps its own saved choice
+  else {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tk-btn";
+    var dark = function () {
+      return (root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+    };
+    var label = function () { btn.textContent = dark() ? "Day Mode" : "Night Mode"; };
+    try {
+      var saved = localStorage.getItem("toolkit-theme");
+      if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved);
+    } catch (e) {}
+    label();
+    btn.addEventListener("click", function () {
+      var next = dark() ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("toolkit-theme", next); } catch (e) {}
+      label();
+    });
+    bar.appendChild(btn);
+  }
+  host.insertBefore(bar, host.firstChild);
+  var h1 = host.querySelector("h1");
+  if (h1) h1.insertAdjacentHTML("beforeend", '<svg class="tk-paw" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="29" r="6.5"/><circle cx="24" cy="14.5" r="7"/><circle cx="40" cy="14.5" r="7"/><circle cx="52" cy="29" r="6.5"/><path d="M32 29c-9 0-17 7-17 15 0 5.5 3.5 8 7.5 8 3.5 0 5.5-2.5 9.5-2.5s6 2.5 9.5 2.5c4 0 7.5-2.5 7.5-8 0-8-8-15-17-15z"/></g></svg>');
+})();
+
+// The one confirmation pop-up: "Are You Sure?", what will be lost, Cancel (preselected) and the action.
+function toolkitAsk(what, action) {
+  return new Promise(function (done) {
+    var box = document.createElement("dialog");
+    box.innerHTML = '<form method="dialog" class="dlg-form"><h2>Are You Sure?</h2><p></p><div class="dlg-actions"><button value="" autofocus>Cancel</button><button value="yes" class="danger"></button></div></form>';
+    box.querySelector("p").textContent = what;
+    box.querySelector(".danger").textContent = action;
+    box.addEventListener("close", function () { box.remove(); done(box.returnValue === "yes"); });
+    document.body.appendChild(box);
+    box.showModal();
+  });
+}
+</script>

@@ -1,0 +1,3 @@
+# Sources and notes stay in the repo, off the website. Folders starting with "_" are never published.
+exclude:
+  - README.md
